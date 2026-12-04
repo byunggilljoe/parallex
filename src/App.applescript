@@ -30,7 +30,7 @@ end uiValue
 
 on resourcePath(fileName)
 	if my panelResources is not missing value then return (my panelResources) & "/" & fileName
-	return POSIX path of (path to resource fileName)
+	return ((current application's NSBundle's mainBundle()'s resourcePath()) as text) & "/" & fileName
 end resourcePath
 
 on resourceCommand(fileName, args)

@@ -6,7 +6,7 @@ Apple Silicon 맥에서 UTM의 Windows VM을 시작하고 맥의 한글·Word·E
 
 ## 맥에 설치하기
 
-1. [GitHub 릴리스](https://github.com/byunggilljoe/parallex/releases)에서 `Parallex-…-arm64.dmg`를 다운로드합니다. **0.3.0 설치 파일은 Apple Silicon과 macOS 27.2 이상**이 필요합니다.
+1. [GitHub 릴리스](https://github.com/byunggilljoe/parallex/releases)에서 `Parallex-…-arm64.dmg`를 다운로드합니다. **0.3.1 설치 파일은 Apple Silicon과 macOS 27.2 이상**이 필요합니다.
 2. DMG를 열고 **Parallex**를 옆에 있는 **Applications(응용 프로그램)** 폴더로 드래그합니다. 복사가 끝나면 디스크 이미지를 추출합니다.
 3. **응용 프로그램 → Parallex**를 엽니다. 처음 사용자 안내에서 기존 Windows VM을 연결하거나 새 VM을 만들고, Windows에서 사용할 한글 또는 Microsoft Office를 설치합니다.
 
