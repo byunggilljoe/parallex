@@ -38,6 +38,7 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
 @property(copy) NSString *pageName;
 @property(copy) NSString *title;
 @property(copy) NSString *displayLanguage;
+@property(copy) NSDictionary *panelCatalog;
 @property(strong) NSURL *pageURL;
 @end
 
@@ -251,6 +252,8 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
     NSString *language = PXLanguage();
     if (![self.displayLanguage isEqual:language]) {
         self.displayLanguage = language;
+        NSURL *root = [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"locales" isDirectory:YES];
+        self.panelCatalog = PXReadCatalog(root, language, @"panels");
         self.title = self.isHome ? PXL(@"Parallex 홈", @"Parallex Home") : PXL(@"Parallex 처음 사용자 안내", @"Parallex Getting Started");
         self.window.title = self.title;
         if (self.actionsBusy) self.window.subtitle = PXL(@"작업 진행 중", @"Working…");
@@ -259,8 +262,8 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
         self.lastList = nil;
     }
     if (self.pageReady) {
-        [self.web callAsyncJavaScript:@"if (typeof panelLanguage !== 'undefined') panelLanguage.apply(language, setting)"
-                            arguments:@{@"language":language, @"setting":PXLanguageSetting()}
+        [self.web callAsyncJavaScript:@"if (typeof panelLanguage !== 'undefined') panelLanguage.apply(language, setting, catalog)"
+                            arguments:@{@"language":language, @"setting":PXLanguageSetting(), @"catalog":self.panelCatalog ?: @{}}
                               inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:nil];
         [self refreshOpenWindows];
     }
@@ -282,7 +285,7 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
 - (void)performAction:(NSString *)action {
     if ([action hasPrefix:@"language:"]) {
         NSString *setting = [action substringFromIndex:@"language:".length];
-        if (![@[@"en", @"ko", @"system"] containsObject:setting]) return;
+        if (!PXSupportedLanguage(setting) && ![setting isEqual:@"system"]) return;
         if (!PXSetLanguageSetting(setting)) {
             [self showError:PXL(@"언어를 저장할 수 없어요", @"Couldn’t save the language setting")
                     details:PXL(@"잠시 후 다시 선택하세요.", @"Try selecting the language again.")];
@@ -381,7 +384,7 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
     config.websiteDataStore = WKWebsiteDataStore.nonPersistentDataStore;
     config.preferences.tabFocusesLinks = YES;
     config.preferences.javaScriptCanOpenWindowsAutomatically = NO;
-    NSData *selection = [NSJSONSerialization dataWithJSONObject:@[PXLanguage(), PXLanguageSetting()] options:0 error:nil];
+    NSData *selection = [NSJSONSerialization dataWithJSONObject:@[PXLanguage(), PXLanguageSetting(), self.panelCatalog ?: @{}] options:0 error:nil];
     NSString *json = [[NSString alloc] initWithData:selection encoding:NSUTF8StringEncoding];
     WKUserScript *language = [[WKUserScript alloc] initWithSource:[@"window.parallexInitialLanguage = " stringByAppendingString:json]
         injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES];

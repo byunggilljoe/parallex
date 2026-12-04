@@ -1,6 +1,6 @@
 # Parallex
 
-[한국어](README.ko.md) · [Download for Mac](https://github.com/byunggilljoe/parallex/releases/latest)
+**English** · [한국어](README.ko.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Download for Mac](https://github.com/byunggilljoe/parallex/releases/latest)
 
 Open a document in Finder and edit it in its Windows application, in a window on your Mac. Parallex uses UTM to run Windows on Apple Silicon. It brings the editing window to macOS, forwards keyboard and mouse input, and writes saved changes back to your Mac file.
 
@@ -28,7 +28,9 @@ Open a document in Finder and edit it in its Windows application, in a window on
 
 ## Choose a language
 
-On first launch, Parallex follows the order of your Mac’s preferred languages and uses the first supported language, Korean or English. It uses English when neither appears. Choose **Language** in **Getting Started** or **Home → Settings & Tools** to select **한국어**, **English**, or the system default. The choice applies across Parallex and is remembered the next time you open it. Windows and each office application keep their own display-language settings.
+The interface is available in **한국어**, **English**, **简体中文**, **繁體中文**, **日本語**, **Español**, and **Deutsch**. On first launch, Parallex uses the first supported language in your Mac’s preferred-language list, falling back to English. For Chinese, it honors the preferred script or, when none is specified, the region.
+
+To switch, open **Getting Started → Language** or **Home → Settings & Tools → Language**. Choose a language to update the open Parallex windows, or select **System default** to follow macOS again. Your choice is remembered next time. Windows and each office application have their own display-language settings.
 
 ## Responsible use
 
@@ -45,6 +47,6 @@ On an Apple Silicon Mac with Xcode Command Line Tools installed, run the followi
 ./scripts/package.sh # Build a fresh DMG and its .sha256 file in dist/
 ```
 
-To check a downloaded DMG, place it and the matching checksum file in the same folder and run `shasum -a 256 -c Parallex-0.2.0-arm64.dmg.sha256`. The minimum macOS version of a source-built package depends on the AppleScript runtime on the build Mac.
+To check a downloaded DMG, place it and the matching checksum file in the same folder and run `shasum -a 256 -c Parallex-0.3.0-arm64.dmg.sha256`. The minimum macOS version of a source-built package depends on the AppleScript runtime on the build Mac.
 
 For a Developer ID distribution, set `PARALLEX_SIGN_IDENTITY` to the certificate name. To also submit the DMG for notarization and staple the ticket, set `PARALLEX_NOTARY_PROFILE` to the name of a configured `notarytool` Keychain profile before running the packaging script. [Bundled template notices](resources/Template-Notices.txt)

@@ -87,7 +87,7 @@ class Management < Bridge
         File.link(tmp.path, path)
       rescue Errno::EEXIST
         same_script = !File.symlink?(path) && File.file?(path) && File.size(path) == bytes.bytesize && File.binread(path) == bytes
-        raise ParallexLanguage.t("공유 폴더에 같은 이름의 다른 항목이 있어요. #{WEBCLIENT_SCRIPT}의 이름을 바꾼 뒤 다시 시도해 주세요.", "An item named #{WEBCLIENT_SCRIPT} already exists in the shared folder. Rename it and try again.") unless same_script
+        raise ParallexLanguage.t('공유 폴더에 같은 이름의 다른 항목이 있어요. %s의 이름을 바꾼 뒤 다시 시도해 주세요.', 'An item named %s already exists in the shared folder. Rename it and try again.', WEBCLIENT_SCRIPT) unless same_script
       end
     end
     path
@@ -138,7 +138,7 @@ class Management < Bridge
         end
       end
     rescue StandardError => e
-      report << ParallexLanguage.t("Windows 게스트 도구와 로그인 상태를 확인해 주세요. #{e.message}", "Check the Windows guest tools and make sure you are signed in. #{e.message}")
+      report << ParallexLanguage.t('Windows 게스트 도구와 로그인 상태를 확인해 주세요. %s', 'Check the Windows guest tools and make sure you are signed in. %s', e.message)
     end
     report.join("\n")
   end
@@ -214,7 +214,7 @@ class Management < Bridge
       if File.exist?(target)
         actual, _, ok = Open3.capture3('/usr/libexec/PlistBuddy', '-c', 'Print CFBundleIdentifier', File.join(target,'Contents/Info.plist'))
         expected, = Open3.capture2('/usr/libexec/PlistBuddy', '-c', 'Print CFBundleIdentifier', File.join(bundle,'Contents/Info.plist'))
-        raise ParallexLanguage.t("같은 이름의 다른 앱이 있어요. #{target}", "Another application already exists at #{target}.") unless ok.success? && actual.strip == expected.strip && !File.symlink?(target)
+        raise ParallexLanguage.t('같은 이름의 다른 앱이 있어요. %s', 'Another application already exists at %s.', target) unless ok.success? && actual.strip == expected.strip && !File.symlink?(target)
       end
       _, error, ok = Open3.capture3('/usr/bin/ditto', bundle, target)
       raise error unless ok.success?

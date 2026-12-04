@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'self' parallex-guide:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'self' parallex-guide:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title data-en="Parallex Getting Started">Parallex 처음 사용자 안내</title>
   <style>
     :root {
@@ -40,6 +40,7 @@
     .steps { list-style: none; margin: 0; padding: 0; }
     .steps li + li { margin-top: 3px; }
     .step { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border: 0; border-radius: 8px; background: transparent; text-align: start; font-size: 14px; font-weight: 500; }
+    .step .label { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
     .step:hover { background: var(--card); }
     .step[aria-current="step"] { background: var(--tint); color: var(--strong); font-weight: 700; }
     .number { display: grid; place-items: center; width: 22px; height: 22px; flex: none; border: 1px solid var(--line); border-radius: 50%; background: var(--page); color: var(--secondary); font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums; }
@@ -47,14 +48,15 @@
     main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
     .scroll { flex: 1; overflow: auto; min-height: 0; }
     .stage { max-width: 790px; margin: 0 auto; padding: clamp(34px, 7vh, 64px) clamp(26px, 5vw, 62px) 32px; }
-    h1 { font-size: clamp(28px, 3.7vw, 43px); line-height: 1.22; font-weight: 730; letter-spacing: -.055em; word-break: keep-all; overflow-wrap: anywhere; }
+    h1 { font-size: clamp(28px, 3.7vw, 43px); line-height: 1.22; font-weight: 730; letter-spacing: -.055em; overflow-wrap: anywhere; }
     h1:focus { outline: none; }
-    .intro { color: var(--secondary); margin-top: 14px; font-size: 15px; line-height: 1.65; word-break: keep-all; overflow-wrap: anywhere; }
+    .intro { color: var(--secondary); margin-top: 14px; font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; }
     .resources { display: grid; gap: 12px; margin-top: 28px; }
     .card { padding: 17px 19px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 2px 5px var(--shadow); }
+    html:lang(ko) :is(h1, .intro, .card p, .instruction p) { word-break: keep-all; }
     .with-icon { display: grid; grid-template-columns: 39px minmax(0, 1fr); column-gap: 12px; }
     h2 { font-size: 16px; line-height: 1.4; font-weight: 680; letter-spacing: -.025em; }
-    .card p, .instruction p { color: var(--secondary); font-size: 14px; line-height: 1.6; margin-top: 4px; word-break: keep-all; overflow-wrap: anywhere; }
+    .card p, .instruction p { color: var(--secondary); font-size: 14px; line-height: 1.6; margin-top: 4px; overflow-wrap: anywhere; }
     .glyph { width: 37px; height: 37px; position: relative; border-radius: 9px; display: grid; place-items: center; margin-top: 1px; }
     .terminal { background: #e1eee8; color: #245b49; }
     .terminal span { width: 23px; height: 17px; border: 1.6px solid currentColor; border-radius: 3px; font: 700 11px/14px ui-monospace, monospace; padding-left: 2px; }
@@ -95,8 +97,9 @@
       .brand { display: none; }
       .nav-title { margin: 0 3px 5px; }
       .steps { display: flex; gap: 3px; }
+      .steps li { min-width: 30px; }
       .steps li + li { margin-top: 0; }
-      .step { width: auto; padding: 4px; gap: 5px; }
+      .step { width: auto; max-width: 100%; padding: 4px; gap: 5px; }
       .step .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       .step[aria-current="step"] .label { position: static; width: auto; height: auto; padding-right: 4px; clip-path: none; }
       .stage { padding: 20px; }
@@ -125,11 +128,16 @@
         <li><button class="step" aria-controls="document"><span class="number" aria-hidden="true">6</span><span class="label" data-en="Open a document">첫 문서 열기</span></button></li>
       </ol>
     </nav>
-    <label class="language-setting" for="language"><span>언어 / Language</span>
+    <label class="language-setting" for="language"><span data-en="Language">언어</span>
           <select id="language">
             <option value="system" data-en="System default">시스템 기본값</option>
             <option value="ko" lang="ko">한국어</option>
             <option value="en" lang="en">English</option>
+            <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+            <option value="zh-Hant" lang="zh-Hant">繁體中文</option>
+            <option value="ja" lang="ja">日本語</option>
+            <option value="es" lang="es">Español</option>
+            <option value="de" lang="de">Deutsch</option>
           </select>
         </label>
   </aside>
@@ -219,7 +227,7 @@
   const t = panelLanguage.text;
   function updateProgress() {
     const number = current + 1;
-    document.getElementById('progress').textContent = t(number + ' / ' + steps.length + ' 단계', 'Step ' + number + ' of ' + steps.length);
+    document.getElementById('progress').textContent = panelLanguage.format('{n} / {total} 단계', 'Step {n} of {total}', {n: number, total: steps.length});
   }
   updateProgress();
   window.addEventListener('parallexlanguagechange', () => { updateProgress(); status.textContent = ''; });

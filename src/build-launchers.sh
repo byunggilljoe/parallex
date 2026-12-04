@@ -15,11 +15,11 @@ for family in hwp word excel powerpoint; do
     plutil -replace CFBundleIdentifier -string "local.parallex.launch.$family" "$app/Contents/Info.plist"
     if [ "$family" = hwp ]; then
         plutil -replace CFBundleDisplayName -string "$name (Windows)" "$app/Contents/Info.plist"
-        for lang in en ko; do
+        for lang in en ko zh-Hans zh-Hant ja es de; do
             folder="$app/Contents/Resources/$lang.lproj"
             mkdir -p "$folder"
-            label="$name (Windows)"
-            if [ "$lang" = en ]; then label="Hancom Hangul (Windows)"; fi
+            label="Hancom Hangul (Windows)"
+            if [ "$lang" = ko ]; then label="$name (Windows)"; fi
             printf '"CFBundleDisplayName" = "%s";\n' "$label" > "$folder/InfoPlist.strings"
         done
     fi

@@ -5,7 +5,7 @@
     <key>CFBundleExecutable</key><string>ParallexGuide</string>
     <key>CFBundleIdentifier</key><string>local.parallex.office.guide</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
-    <key>CFBundleLocalizations</key><array><string>ko</string><string>en</string></array>
+    <key>CFBundleLocalizations</key><array><string>ko</string><string>en</string><string>zh-Hans</string><string>zh-Hant</string><string>ja</string><string>es</string><string>de</string></array>
     <key>CFBundleIconFile</key><string>Home.icns</string>
     <key>CFBundleName</key><string>Parallex 처음 사용자 안내</string>
     <key>CFBundlePackageType</key><string>APPL</string>

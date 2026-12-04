@@ -1,0 +1,3 @@
+"CFBundleName" = "Parallex 書類";
+"NSAppleEventsUsageDescription" = "「Windows デスクトップを表示」を選ぶと、対応する UTM ウインドウが最前面に表示されます。";
+"NSLocalNetworkUsageDescription" = "Parallex は、この Mac 上の Windows 仮想マシンと書類の画面や入力を直接やり取りします。";

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'self' parallex-home:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'self' parallex-home:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title data-en="Parallex Home">Parallex 홈</title>
   <style>
     :root {
@@ -61,7 +61,7 @@
     .hero:hover:enabled { filter: brightness(1.065); }
     .hero-copy { z-index: 1; max-width: 69%; }
     .hero-title { display: flex; align-items: center; gap: 11px; font-size: clamp(23px,3vw,31px); font-weight: 690; letter-spacing: -.055em; }
-    .hero-sub { display: block; margin-top: 7px; color: var(--hero-sub); font-size: 14px; line-height: 1.55; word-break: keep-all; }
+    .hero-sub { display: block; margin-top: 7px; color: var(--hero-sub); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
     kbd { display: inline-block; margin-top: 17px; padding: 3px 7px; border: 1px solid rgba(233,255,244,.35); border-radius: 5px; font: 600 11px/1.2 -apple-system,sans-serif; color: var(--hero-sub); }
     .chevron { flex: none; display: inline-block; width: 7px; height: 7px; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; transform: rotate(45deg); }
     .hero-title .chevron { width: 9px; height: 9px; opacity: .8; }
@@ -88,7 +88,7 @@
     .window-button .chevron { color: var(--muted); }
     .power-setting { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 15px 16px; border: 1px solid var(--edge); border-radius: 11px; background: var(--card); margin-top: 10px; }
     .power-setting strong { display: block; font-size: 14px; }
-    .power-setting p { margin-top: 5px; color: var(--muted); font-size: 13px; line-height: 1.55; word-break: keep-all; }
+    .power-setting p { margin-top: 5px; color: var(--muted); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
     .power-status { flex: none; color: var(--muted); font-size: 12px; }
     .power-switch { flex: none; width: 42px; height: 25px; padding: 3px; border: 1px solid var(--muted); border-radius: 16px; background: var(--muted); }
     .power-switch::before { content: ""; display: block; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0003; }
@@ -116,7 +116,7 @@
     .powerpoint .sheet::after { border: 1.5px solid var(--rule); border-radius: 1px; background: linear-gradient(to right,var(--rule) 60%,transparent 60%) 2px 3px/72% 2px no-repeat; }
     .file b { position: absolute; left: 1px; top: 12px; display: grid; place-items: center; width: 23px; height: 24px; border-radius: 3px; background: var(--app); color: white; font-size: 15px; line-height: 1; font-weight: 720; }
     .product-name { font-size: clamp(15px,1.75vw,18px); font-weight: 680; letter-spacing: -.035em; }
-    .product-kind { font-size: 12px; line-height: 1.5; color: var(--muted); word-break: keep-all; }
+    .product-kind { font-size: 12px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
     .task-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 23px; }
     .task { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 17px 19px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); text-align: start; box-shadow: 0 2px 5px var(--shadow); }
     .task-icon { display: grid; place-items: center; width: 33px; height: 33px; margin-bottom: 8px; background: var(--active); color: var(--accent); border-radius: 9px; }
@@ -125,7 +125,7 @@
     .monitor { position: relative; }
     .monitor::after { content: ""; position: absolute; width: 8px; height: 1.5px; bottom: 7px; background: currentColor; }
     .task strong { font-size: 17px; letter-spacing: -.025em; }
-    .task small, .row small { display: block; color: var(--muted); font-size: 13px; line-height: 1.5; word-break: keep-all; }
+    .task small, .row small { display: block; color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
     .rows { display: grid; margin-top: 10px; border: 1px solid var(--edge); border-radius: 11px; background: var(--card); }
     .row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; text-align: start; border: 0; background: transparent; font-size: 14px; font-weight: 580; line-height: 1.4; }
     .row small { margin-top: 3px; font-weight: 400; }
@@ -133,6 +133,7 @@
     .row:first-child { border-radius: 10px 10px 0 0; }
     .row:last-child { border-radius: 0 0 10px 10px; }
     .row .chevron { margin-right: 3px; color: var(--muted); }
+    html:lang(ko) :is(.hero-sub, .power-setting p, .product-kind, .task small, .row small) { word-break: keep-all; }
     .settings .section { margin-top: 24px; }
     .feedback { color: var(--accent); font-size: 14px; line-height: 1.5; }
     .feedback:not(:empty) { margin-top: 16px; }
@@ -232,11 +233,16 @@
       </section>
       <section class="settings" role="tabpanel" id="settings" aria-labelledby="tab-settings" hidden>
         <h1 data-en="Settings &amp; Tools">설정 및 도구</h1>
-        <label class="language-setting" for="language"><span>언어 / Language</span>
+        <label class="language-setting" for="language"><span data-en="Language">언어</span>
           <select id="language">
             <option value="system" data-en="System default">시스템 기본값</option>
             <option value="ko" lang="ko">한국어</option>
             <option value="en" lang="en">English</option>
+            <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+            <option value="zh-Hant" lang="zh-Hant">繁體中文</option>
+            <option value="ja" lang="ja">日本語</option>
+            <option value="es" lang="es">Español</option>
+            <option value="de" lang="de">Deutsch</option>
           </select>
         </label>
         <section class="section" aria-labelledby="share-title">
@@ -354,7 +360,7 @@
       const app = item.family === 'hwp' ? t(name, 'Hangul') : name;
       const duplicateKey = key(item), number = (seen.get(duplicateKey) || 0) + 1;
       seen.set(duplicateKey, number);
-      const label = totals.get(duplicateKey) > 1 ? app + t(' · 창 ', ' · Window ') + number : app;
+      const label = totals.get(duplicateKey) > 1 ? panelLanguage.format('{app} · 창 {n}', '{app} · Window {n}', {app, n: number}) : app;
       const icon = row.querySelector('.window-symbol');
       icon.className = 'window-symbol' + (families.has(item.family) ? ' ' + item.family : '');
       icon.textContent = symbol;
@@ -366,7 +372,7 @@
     });
     for (const row of existing.values()) row.remove();
     windowList.hidden = !entries.length;
-    windowCount.textContent = entries.length ? entries.length + t('개', entries.length === 1 ? ' window' : ' windows') : '';
+    windowCount.textContent = entries.length ? panelLanguage.format('{n}개', entries.length === 1 ? '{n} window' : '{n} windows', {n: entries.length}) : '';
     windowStatus.hidden = !!entries.length;
     if (!entries.length) windowStatus.textContent = Array.isArray(windows) ? t('열린 문서 창이 없습니다.', 'No open document windows.') : t('열린 창 목록을 가져올 수 없습니다.', 'The list of open windows is unavailable.');
     if (focused && focused !== document.activeElement) {

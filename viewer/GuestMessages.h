@@ -3,7 +3,6 @@
 // Existing Windows helpers send these fixed Korean messages. Translate them at
 // display time so switching the Mac UI also updates an in-progress document.
 static NSString *localizedGuestLaunchMessage(NSString *message) {
-    if (![PXLanguage() isEqual:@"en"]) return message;
     static NSDictionary *english;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
@@ -25,5 +24,6 @@ static NSString *localizedGuestLaunchMessage(NSString *message) {
                 @"Windows couldn’t start Hangul. Check that you’re signed in to Windows and that Hangul is installed."
         };
     });
-    return english[message] ?: message;
+    NSString *key = english[message];
+    return key ? PXL(message, key) : message;
 }

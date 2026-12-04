@@ -1,6 +1,8 @@
 // From the project root, run:
+//   test_dir=$(mktemp -d)
+//   ./scripts/copy-locales.sh "$test_dir"
 // xcrun clang -fobjc-arc -framework Cocoa -framework ImageIO -framework CoreGraphics \
-//   tests/ViewerInput.m viewer/DirectLink.m -o /tmp/parallex-viewer-input && /tmp/parallex-viewer-input
+//   tests/ViewerInput.m viewer/DirectLink.m -o "$test_dir/viewcheck" && "$test_dir/viewcheck"
 #define main parallexViewerMain
 #import "../viewer/Viewer.m"
 #undef main
@@ -503,11 +505,20 @@ static BOOL checkViewerLocale(void) {
     view.initialWorkName = @"한글 새 문서";
     view.guestLaunchMessage = @"Windows로 문서를 복사하고 있어요…";
     [view languageChanged:nil];
-    BOOL ko = [PXLanguage() isEqual:@"ko"];
-    NSMenu *fileMenu = [NSApp.mainMenu itemWithTitle:ko ? @"파일" : @"File"].submenu;
-    if (![fileMenu itemWithTitle:ko ? @"새 문서" : @"New Document"] ||
-        ![[view displayDocumentName] isEqual:(ko ? @"한글 새 문서" : @"New Hangul Document")] ||
-        ![[view waitingStatus] isEqual:(ko ? @"Windows로 문서를 복사하고 있어요…" : @"Copying the document to Windows…")]) return NO;
+    NSArray *expected = @{
+        @"ko":@[@"파일", @"새 문서", @"한글 새 문서", @"Windows로 문서를 복사하고 있어요…", @"한글 단축키 설정…"],
+        @"en":@[@"File", @"New Document", @"New Hangul Document", @"Copying the document to Windows…", @"Hangul Keyboard Shortcuts…"],
+        @"zh-Hans":@[@"文件", @"新建文档", @"新建 Hangul 文档", @"正在将文档复制到 Windows…", @"Hangul 键盘快捷键…"],
+        @"zh-Hant":@[@"檔案", @"新增文件", @"新增 Hangul 文件", @"正在將文件拷貝到 Windows…", @"Hangul 鍵盤快速鍵…"],
+        @"ja":@[@"ファイル", @"新規書類", @"新規 Hangul 書類", @"書類を Windows にコピー中…", @"Hangul のキーボードショートカット…"],
+        @"es":@[@"Archivo", @"Nuevo documento", @"Nuevo documento de Hangul", @"Copiando el documento a Windows…", @"Funciones rápidas de Hangul…"],
+        @"de":@[@"Ablage", @"Neues Dokument", @"Neues Hangul-Dokument", @"Dokument wird nach Windows kopiert…", @"Tastaturkurzbefehle für Hangul…"]
+    }[PXLanguage()];
+    if (!expected || ![[NSApp.mainMenu itemWithTitle:expected[0]].submenu itemWithTitle:expected[1]] ||
+        ![[view displayDocumentName] isEqual:expected[2]] || ![[view waitingStatus] isEqual:expected[3]] ||
+        ![[NSApp.mainMenu itemAtIndex:0].submenu itemWithTitle:expected[4]]) return NO;
+    view.guestLaunchMessage=@"sample.exe: 0x123";
+    if (![[view waitingStatus] isEqual:view.guestLaunchMessage]) return NO;
     view.workingName = @"예산 Revenue.hwpx";
     return [[view displayDocumentName] isEqual:view.workingName];
 }

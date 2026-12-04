@@ -1,11 +1,20 @@
 # encoding: UTF-8
 require 'open3'
+require 'json'
 
 module ParallexLanguage
+  SUPPORTED = %w[ko en zh-Hans zh-Hant ja es de].freeze
+
   def self.match(preferences)
     preferences.each do |identifier|
-      code = identifier.to_s.split(/[-_]/, 2).first.to_s.downcase
-      return code if %w[ko en].include?(code)
+      parts = identifier.to_s.downcase.split(/[-_]/).take_while { |part| part.size != 1 }
+      code = parts.first
+      if code == 'zh'
+        script = parts.find { |part| %w[hans hant].include?(part) }
+        traditional = script ? script == 'hant' : !(parts & %w[tw hk mo]).empty?
+        return traditional ? 'zh-Hant' : 'zh-Hans'
+      end
+      return code if SUPPORTED.include?(code)
     end
     'en'
   end
@@ -22,13 +31,31 @@ module ParallexLanguage
 
   def self.current
     preference = File.binread(File.expand_path('~/Library/Application Support/Parallex/language'), 16).strip
-    %w[ko en].include?(preference) ? preference : system_language
+    SUPPORTED.include?(preference) ? preference : system_language
   rescue SystemCallError
     system_language
   end
 
-  def self.t(korean, english)
-    current == 'ko' ? korean : english
+  def self.messages(code)
+    @catalogs ||= {}
+    @catalogs[code] ||= begin
+      folder = File.join(__dir__, 'locales')
+      folder = File.expand_path('../resources/locales', __dir__) unless File.directory?(folder)
+      %w[panels viewer helpers].each_with_object({}) do |domain, catalog|
+        path = File.join(folder, code, "#{domain}.json")
+        catalog.merge!(JSON.parse(File.read(path, encoding: 'UTF-8'))) if File.file?(path)
+      end
+    end
+  end
+
+  def self.t(korean, english, *values)
+    code = current
+    text = case code
+           when 'ko' then korean
+           when 'en' then english
+           else messages(code).fetch(english, english)
+           end
+    values.empty? ? text : format(text, *values)
   end
 end
 

@@ -1,14 +1,32 @@
+use framework "Foundation"
+use scripting additions
+
 property panelResources : missing value
 property interfaceLanguage : "en"
+property interfaceCatalog : missing value
 
 on refreshLanguage()
+	set my interfaceCatalog to missing value
 	set my interfaceLanguage to my resourceCommand("language.rb", {})
+	if my interfaceLanguage is in {"ko", "en"} then return
+	set catalogPath to my resourcePath("locales") & "/" & my interfaceLanguage & "/helpers.json"
+	set catalogData to current application's NSData's dataWithContentsOfFile:catalogPath
+	if catalogData is not missing value then set my interfaceCatalog to current application's NSJSONSerialization's JSONObjectWithData:catalogData options:0 |error|:(missing value)
 end refreshLanguage
 
 on ui(korean, english)
 	if my interfaceLanguage is "ko" then return korean
+	if my interfaceCatalog is not missing value then
+		set translation to my interfaceCatalog's objectForKey:english
+		if translation is not missing value then return translation as text
+	end if
 	return english
 end ui
+
+on uiValue(korean, english, replacement)
+	set pattern to current application's NSString's stringWithString:(my ui(korean, english))
+	return (pattern's stringByReplacingOccurrencesOfString:"%@" withString:(replacement as text)) as text
+end uiValue
 
 on resourcePath(fileName)
 	if my panelResources is not missing value then return (my panelResources) & "/" & fileName
@@ -79,7 +97,7 @@ on performHomeAction(action)
 				my connectPrinter()
 			else if action is "default-printer" then
 				set newPrinter to my manage({"printer-default"})
-				display dialog ((my ui("Windows 기본 프린터를 설정했어요. ", "Windows default printer set to ")) & newPrinter) buttons {(my ui("확인", "OK"))}
+				display dialog (my uiValue("Windows 기본 프린터를 %@로 설정했어요.", "Windows default printer set to %@.", newPrinter)) buttons {(my ui("확인", "OK"))}
 			else if action is "install-helpers" then
 				my manage({"install-launchers"})
 				display dialog (my ui("맥 응용 프로그램에 한글, Word, Excel, PowerPoint의 Windows 실행기를 추가했어요. Spotlight에서 이름을 검색하거나 Dock에 보관하세요.", ¬
@@ -88,7 +106,9 @@ on performHomeAction(action)
 			else if action is "helper-files" then
 				do shell script "/usr/bin/open " & quoted form of my resourcePath("windows")
 			else if action is "install-guide" then
-				do shell script "/usr/bin/open -a TextEdit " & quoted form of my resourcePath(my ui("README.ko.md", "README.md"))
+				set guideFile to "README.md"
+				if my interfaceLanguage is not "en" then set guideFile to "README." & my interfaceLanguage & ".md"
+				do shell script "/usr/bin/open -a TextEdit " & quoted form of my resourcePath(guideFile)
 			else
 				return "failed"
 			end if
@@ -110,7 +130,7 @@ on windowsStatusMessage(vmState)
 	if vmState is "pausing" then return (my ui("Windows를 일시 정지하고 있어요.", "Windows is pausing."))
 	if vmState is "resuming" then return (my ui("일시 정지했던 Windows를 다시 실행하고 있어요.", "Windows is resuming."))
 	if vmState is "" then return (my ui("UTM에서 상태 정보를 보내지 않았어요. 잠시 후 다시 확인해 주세요.", "UTM has not reported a status yet. Check again in a moment."))
-	return (my ui("UTM에서 알려 준 Windows 상태는 ‘", "UTM reports that Windows is “")) & vmState & (my ui("’입니다.", "”."))
+	return my uiValue("UTM에서 알려 준 Windows 상태는 ‘%@’입니다.", "UTM reports that Windows is “%@”.", vmState)
 end windowsStatusMessage
 
 on connectPrinter()
@@ -221,7 +241,7 @@ on largeFileMenu()
 	end if
 	set picked to choose from list {streamLabel, windowsLabel} default items {currentLabel} ¬
 		with title (my ui("대용량 파일 전송 방식", "Large file transfers")) ¬
-		with prompt ((my ui("현재 방식은 ‘", "Currently using “")) & currentLabel & (my ui("’입니다.", "”.")) & return & (my ui("50 MB를 넘는 문서를 열거나 저장할 때 사용할 방식을 선택하세요.", "Choose how to transfer documents over 50 MB when opening or saving them."))) ¬
+		with prompt ((my uiValue("현재 방식은 ‘%@’입니다.", "Currently using “%@”.", currentLabel)) & return & (my ui("50 MB를 넘는 문서를 열거나 저장할 때 사용할 방식을 선택하세요.", "Choose how to transfer documents over 50 MB when opening or saving them."))) ¬
 		OK button name (my ui("선택", "Choose")) cancel button name (my ui("닫기", "Close"))
 	if picked is false then error number -128
 	if item 1 of picked is streamLabel then
@@ -233,7 +253,7 @@ on largeFileMenu()
 	set primaryButton to (my ui("설정 파일 준비", "Prepare setup script"))
 	try
 		set limitBytes to my manage({"large-file-limit"})
-		set limitText to (my ui("Windows에 등록된 파일 한도는 ", "The current Windows file limit is ")) & ((limitBytes as real) / 1000000) & (my ui(" MB입니다.", " MB.")) & return & return
+		set limitText to (my uiValue("Windows에 등록된 파일 한도는 %@ MB입니다.", "The current Windows file limit is %@ MB.", (limitBytes as real) / 1000000)) & return & return
 		if (limitBytes as real) > 50000000 then set primaryButton to (my ui("Windows 방식 적용", "Use Windows transfer"))
 	end try
 	set choice to button returned of (display dialog (limitText & (my ui("처음 설정하려면 ‘설정 파일 준비’를 선택하세요. 이미 한도를 높이고 Windows를 재시작했다면 ‘Windows 방식 적용’을 선택하세요.", ¬
@@ -334,7 +354,9 @@ on createWindowsVM()
 		default answer "Parallex Windows" ¬
 		buttons {(my ui("취소", "Cancel")), (my ui("만들기", "Create"))} default button 2 cancel button 1)
 	with timeout of 600 seconds
-		set machineID to do shell script "/usr/bin/osascript " & quoted form of my resourcePath("create-vm.applescript") & " " & quoted form of labelText & " " & quoted form of POSIX path of media & " " & quoted form of POSIX path of shareDir & " " & quoted form of my interfaceLanguage
+		set duplicateError to my ui("같은 이름의 VM이 이미 있어요. 기존 VM을 연결하거나 새 이름을 지정해 주세요.", "A VM with this name already exists. Connect the existing VM or choose a new name.")
+		set shareError to my uiValue("VM ‘%@’을 만들었어요. UTM에서 공유 폴더를 연결해 주세요.", "Created VM “%@”. Connect its shared folder in UTM.", labelText)
+		set machineID to do shell script "/usr/bin/osascript " & quoted form of my resourcePath("create-vm.applescript") & " " & quoted form of labelText & " " & quoted form of POSIX path of media & " " & quoted form of POSIX path of shareDir & " " & quoted form of duplicateError & " " & quoted form of shareError
 		my bridge({"connect", machineID, POSIX path of shareDir})
 		do shell script "/usr/bin/osascript " & quoted form of my resourcePath("boot-installer.applescript") & " " & quoted form of machineID
 	end timeout

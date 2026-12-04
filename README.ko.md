@@ -1,12 +1,12 @@
 # Parallex
 
-[English](README.md) · [맥용 설치 파일](https://github.com/byunggilljoe/parallex/releases/latest)
+[English](README.md) · **한국어** · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [맥용 설치 파일](https://github.com/byunggilljoe/parallex/releases/latest)
 
 Apple Silicon 맥에서 UTM의 Windows VM을 시작하고 맥의 한글·Word·Excel·PowerPoint 문서를 Windows 앱으로 엽니다. Windows 프로그램의 문서 창을 macOS 창에 표시합니다. Windows 설치 미디어와 오피스 프로그램은 별도로 준비합니다.
 
 ## 맥에 설치하기
 
-1. [GitHub 릴리스](https://github.com/byunggilljoe/parallex/releases)에서 `Parallex-…-arm64.dmg`를 다운로드합니다. **0.2.0 설치 파일은 Apple Silicon과 macOS 27.2 이상**이 필요합니다.
+1. [GitHub 릴리스](https://github.com/byunggilljoe/parallex/releases)에서 `Parallex-…-arm64.dmg`를 다운로드합니다. **0.3.0 설치 파일은 Apple Silicon과 macOS 27.2 이상**이 필요합니다.
 2. DMG를 열고 **Parallex**를 옆에 있는 **Applications(응용 프로그램)** 폴더로 드래그합니다. 복사가 끝나면 디스크 이미지를 추출합니다.
 3. **응용 프로그램 → Parallex**를 엽니다. 처음 사용자 안내에서 기존 Windows VM을 연결하거나 새 VM을 만들고, Windows에서 사용할 한글 또는 Microsoft Office를 설치합니다.
 
@@ -14,7 +14,9 @@ Apple Silicon 맥에서 UTM의 Windows VM을 시작하고 맥의 한글·Word·E
 
 ## 언어 선택
 
-처음 실행하면 macOS 선호 언어 목록에서 한국어와 영어 중 먼저 나오는 언어를 사용합니다. 둘 다 없으면 영어로 표시합니다. **처음 사용자 안내 → 언어** 또는 **홈 → 설정 및 도구 → 언어**에서 **시스템 기본값**, **한국어**, **English** 중 하나를 고르세요. 선택은 다음 실행에도 유지됩니다. Windows와 한글·Microsoft Office의 표시 언어는 각 프로그램에서 설정합니다.
+**한국어**, **English**, **简体中文**(중국어 간체), **繁體中文**(중국어 번체), **日本語**, **Español**, **Deutsch**를 지원합니다. 처음 실행하면 macOS 선호 언어 목록에서 가장 앞에 있는 지원 언어를 사용하고, 해당하는 언어가 없으면 영어로 표시합니다. 중국어는 간체·번체 설정을 우선하고, 문자 체계 지정이 없으면 지역을 따릅니다.
+
+**처음 사용자 안내 → 언어** 또는 **홈 → 설정 및 도구 → 언어**에서 바꾸면 열린 Parallex 창에도 바로 반영됩니다. 선택은 다음 실행에도 유지되며, **시스템 기본값**을 선택하면 다시 macOS 설정을 따릅니다. Windows와 한글·Microsoft Office의 표시 언어는 각 프로그램에서 설정합니다.
 
 ## 사용자의 책임
 

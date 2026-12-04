@@ -76,7 +76,7 @@ class Bridge
     case status
     when 'started', 'starting', 'resuming' then return
     when 'stopped', 'paused' then utm('start', vm)
-    else raise ParallexLanguage.t("현재 VM 상태는 #{status}입니다. 잠시 후 다시 시도해 주세요.", "The VM is #{status}. Try again in a moment.")
+    else raise ParallexLanguage.t('현재 VM 상태는 %s입니다. 잠시 후 다시 시도해 주세요.', 'The VM is %s. Try again in a moment.', status)
     end
   end
 

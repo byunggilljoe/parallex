@@ -1,0 +1,3 @@
+"CFBundleName" = "Documento de Parallex";
+"NSAppleEventsUsageDescription" = "Cuando eliges «Mostrar el escritorio de Windows», Parallex trae la ventana de UTM correspondiente al primer plano.";
+"NSLocalNetworkUsageDescription" = "Parallex intercambia imágenes del documento y entradas de teclado y ratón directamente con la máquina virtual de Windows en este Mac.";

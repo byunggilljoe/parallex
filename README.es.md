@@ -1,0 +1,30 @@
+# Parallex
+
+[English](README.md) · [한국어](README.ko.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · **Español** · [Deutsch](README.de.md)
+
+Abre un documento desde el Finder y edítalo con su aplicación de Windows en una ventana del Mac. Parallex ejecuta Windows con UTM en un Mac con chip de Apple. Permite abrir HWP y HWPX en Hancom Hangul, DOC y DOCX en Word, XLS y XLSX en Excel y PPT y PPTX en PowerPoint.
+
+## Instalación y configuración
+
+1. En un Mac con chip de Apple y macOS 27.2 o posterior, abre la imagen DMG para arm64 y arrastra **Parallex** a **Aplicaciones**. Expulsa la imagen y abre la aplicación instalada. Esta versión preliminar lleva una firma ad hoc y carece de notarización de Apple. [Descargas y sumas de comprobación](https://github.com/byunggilljoe/parallex/releases/latest)
+2. Abre la guía de primeros pasos e instala UTM. Conecta una máquina virtual existente con Windows 11 Arm o crea una con una ISO para Arm64. [UTM](https://getutm.app/) · [Windows 11 Arm64](https://www.microsoft.com/software-download/windows11arm64)
+3. Comparte una carpeta del Mac con permisos de lectura y escritura mediante SPICE WebDAV en UTM. Inicia sesión en Windows e instala las herramientas de invitado de UTM y las aplicaciones de ofimática que vayas a usar. Desde el asistente de configuración de Windows de Parallex, instala o actualiza los componentes de integración de documentos.
+
+## Abrir, editar y guardar
+
+- En el Finder, haz clic con el botón secundario en un archivo y elige **Abrir con → Parallex**. En la ventana principal de Parallex, usa **⌘O** para abrir un archivo o elige una aplicación para crear un documento.
+- Pulsa **⌘S** para guardar. Para documentos fuera de la carpeta compartida, archivos de Word abiertos desde el Finder y archivos de más de 50 MB, Parallex usa una copia de trabajo en Windows y sincroniza los cambios con el original del Mac. Puedes consultar el destino en la barra de título.
+- Para guardar una copia sincronizada con otro nombre, pulsa **⌘⇧S** y guárdala junto a la copia de trabajo en Windows. El nuevo archivo aparecerá junto al original en el Mac. Si se modifica el original en ambos sistemas por separado, Parallex conserva la versión de Windows en otro archivo.
+- Usa **⌘C** y **⌘V** para copiar y pegar texto e imágenes. Si activas la pausa automática, Parallex espera un minuto después de cerrar la última ventana de documento y comprueba si hay operaciones de guardado o transferencias pendientes antes de pausar Windows. La máquina virtual se reanuda al abrir otro documento.
+
+## Idioma de la interfaz
+
+En el primer inicio, Parallex usa el primer idioma compatible de la lista de idiomas preferidos de macOS. Si no encuentra ninguno, usa el inglés. Elige **Español** en **Primeros pasos → Idioma** o en **Ajustes y herramientas → Idioma** en la ventana principal. Selecciona **Idioma del sistema** para volver a usar la preferencia de macOS. Las ventanas abiertas se actualizan y la selección se conserva para la próxima sesión. El idioma de Windows y el de las aplicaciones de ofimática se configuran por separado.
+
+## Uso responsable
+
+Necesitas tus propias licencias de Windows y de las aplicaciones de ofimática. Te corresponde activarlas y cumplir sus condiciones y las normas de tu organización. Windows y los componentes de integración pueden acceder a los documentos de la carpeta compartida. Elige una carpeta que tengas permiso para compartir. Guarda copias de seguridad independientes de los archivos importantes y comprueba el original del Mac antes de borrar la copia de trabajo o restaurar una instantánea de la máquina virtual.
+
+## Compilar desde el código fuente
+
+Instala las herramientas de línea de comandos de Xcode y ejecuta `./build.sh` en la raíz del repositorio para compilar la aplicación. Usa `./scripts/package.sh` para generar la imagen DMG y su suma SHA-256 en `dist/`.

@@ -28,7 +28,7 @@
         self.button=[NSButton buttonWithTitle:PXL(@"맥 저장 위치", @"Mac Save Location") target:self action:@selector(showResult:)];
         self.button.bezelStyle=NSBezelStyleInline;
         self.button.font=[NSFont systemFontOfSize:NSFont.smallSystemFontSize];
-        [self.button setFrameSize:NSMakeSize(134,24)];
+        [self setStatusTitle:self.button.title];
         NSTitlebarAccessoryViewController *control=[NSTitlebarAccessoryViewController new];
         control.layoutAttribute=NSLayoutAttributeRight;
         control.view=self.button;
@@ -36,12 +36,17 @@
     }
     return self;
 }
+- (void)setStatusTitle:(NSString *)title {
+    self.button.title=title;
+    self.button.accessibilityLabel=title;
+    [self.button setFrameSize:NSMakeSize(MAX(134,ceil(self.button.intrinsicContentSize.width)),24)];
+}
 - (void)refreshForFile:(NSString *)name {
     NSTimeInterval now=NSProcessInfo.processInfo.systemUptime;
     if (now<self.nextRead) return;
     self.nextRead=now+1;
     NSDictionary *entry=readJSON(self.record);
-    if (!entry) { self.button.title=PXL(@"저장 기록 확인 중", @"Reading Save Status"); return; }
+    if (!entry) { [self setStatusTitle:PXL(@"저장 기록 확인 중", @"Reading Save Status")]; return; }
     NSString *stage=entry[@"stage"];
     NSDictionary *state=entry;
     if (name.length && [stage isKindOfClass:NSString.class] &&
@@ -59,12 +64,12 @@
     NSString *revision=result[@"revision"];
     if (revision && ![revision isEqual:self.revision]) self.saveRequested=0;
     self.revision=revision;
-    if (error.length) self.button.title=PXL(@"맥 저장 오류", @"Mac Save Error");
-    else if ([kind isEqual:@"conflict"]) self.button.title=PXL(@"별도 사본 보존", @"Saved a Separate Copy");
+    if (error.length) [self setStatusTitle:PXL(@"맥 저장 오류", @"Mac Save Error")];
+    else if ([kind isEqual:@"conflict"]) [self setStatusTitle:PXL(@"별도 사본 보존", @"Saved a Separate Copy")];
     else if (!state || [kind isEqual:@"pending"] || (self.saveRequested && now-self.saveRequested<10))
-        self.button.title=PXL(@"맥 저장 확인 중", @"Checking Save");
-    else if (!state[@"applied"]) self.button.title=PXL(@"맥 원본 연결됨", @"Mac Original Linked");
-    else self.button.title=PXL(@"최근 맥 반영 완료", @"Saved to Mac");
+        [self setStatusTitle:PXL(@"맥 저장 확인 중", @"Checking Save")];
+    else if (!state[@"applied"]) [self setStatusTitle:PXL(@"맥 원본 연결됨", @"Mac Original Linked")];
+    else [self setStatusTitle:PXL(@"최근 맥 반영 완료", @"Saved to Mac")];
     // Save records survive app restarts and can contain a helper's previous language.
     self.detail=error ?: @"";
     if (error.length) {
@@ -86,7 +91,6 @@
         self.detail=[PXL(@"마지막 맥 반영  ", @"Last saved to Mac  ") stringByAppendingString:when];
     }
     self.button.toolTip=self.path ?: self.original;
-    self.button.accessibilityLabel=self.button.title;
 }
 - (void)reveal:(NSMenuItem *)item {
     NSString *path=item.representedObject;

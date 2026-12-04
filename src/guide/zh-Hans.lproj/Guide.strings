@@ -1,0 +1,3 @@
+"CFBundleName" = "Parallex 入门指南";
+"CFBundleDisplayName" = "Parallex 入门指南";
+"NSAppleEventsUsageDescription" = "设置期间，Parallex 会打开并配置 UTM 中的 Windows 虚拟机。";

@@ -15,7 +15,8 @@ plutil -replace CFBundleIconFile -string Background.icns "$panel/Contents/Info.p
 ./scripts/finish-bundle.sh "$panel"
 ./viewer/build.sh "$res"
 ./src/guide/build.sh "$res"
-cp src/language.rb src/bridge.rb src/sync.rb src/power.rb src/management.rb src/create-vm.applescript src/boot-installer.applescript src/utm-action.applescript src/guide-action.applescript src/home-action.applescript README.md README.ko.md "$res/"
+cp src/language.rb src/bridge.rb src/sync.rb src/power.rb src/management.rb src/create-vm.applescript src/boot-installer.applescript src/utm-action.applescript src/guide-action.applescript src/home-action.applescript README*.md "$res/"
+./scripts/copy-locales.sh "$res"
 mkdir -p "$res/resources"
 cp resources/blank.docx resources/blank.xlsx resources/blank.pptx resources/Template-Notices.txt "$res/resources/"
 ./src/build-launchers.sh "$res/Launchers"
@@ -24,7 +25,7 @@ cp windows/* "$res/windows/"
 plist="$app/Contents/Info.plist"
 plutil -replace CFBundleIdentifier -string local.parallex.office "$plist"
 plutil -replace CFBundleDevelopmentRegion -string en "$plist"
-for lang in en ko; do
+for lang in en ko zh-Hans zh-Hant ja es de; do
     mkdir -p "$res/$lang.lproj"
     cp "resources/$lang.lproj/InfoPlist.strings" "$res/$lang.lproj/"
 done

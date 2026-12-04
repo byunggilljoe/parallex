@@ -1,0 +1,3 @@
+"CFBundleName" = "Parallex-Dokument";
+"NSAppleEventsUsageDescription" = "Wenn du „Windows-Desktop anzeigen“ wählst, holt Parallex das zugehörige UTM-Fenster in den Vordergrund.";
+"NSLocalNetworkUsageDescription" = "Parallex tauscht Dokumentansichten und Eingaben direkt mit der virtuellen Windows-Maschine auf diesem Mac aus.";

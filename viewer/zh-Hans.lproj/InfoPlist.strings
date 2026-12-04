@@ -1,0 +1,3 @@
+"CFBundleName" = "Parallex 文档";
+"NSAppleEventsUsageDescription" = "选择“显示 Windows 桌面”时，Parallex 会将对应的 UTM 窗口置于最前。";
+"NSLocalNetworkUsageDescription" = "Parallex 与此 Mac 上的 Windows 虚拟机直接传输文档画面和输入。";

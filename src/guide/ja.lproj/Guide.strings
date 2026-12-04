@@ -1,0 +1,3 @@
+"CFBundleName" = "Parallex はじめに";
+"CFBundleDisplayName" = "Parallex はじめに";
+"NSAppleEventsUsageDescription" = "セットアップ中に Parallex が UTM の Windows 仮想マシンを開き、設定します。";

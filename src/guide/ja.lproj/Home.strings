@@ -1,0 +1,3 @@
+"CFBundleName" = "Parallex ホーム";
+"CFBundleDisplayName" = "Parallex ホーム";
+"NSAppleEventsUsageDescription" = "Parallex は選んだ書類を開き、UTM の Windows 仮想マシンを管理します。";

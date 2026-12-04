@@ -36,6 +36,18 @@ Apple Silicon 맥 · macOS $minimum 이상
 2. 복사가 끝나면 이 디스크 이미지를 추출하고 응용 프로그램에서 Parallex를 여세요.
 3. 처음 사용자 안내에 따라 UTM과 Windows 11 ARM을 준비하고 Windows에 사용할 오피스 앱을 설치하세요. 이미 Windows VM이 있다면 안내에서 연결할 수 있습니다.
 4. 처음 사용자 안내의 언어 메뉴에서 Parallex 표시 언어를 바꿀 수 있습니다.
+
+简体中文 · 繁體中文 · 日本語 · Español · Deutsch
+
+简体中文：将 Parallex 拖入“应用程序”文件夹，推出磁盘映像，再打开已安装的应用。请按照入门指南连接 Windows 虚拟机并选择界面语言。
+
+繁體中文：將 Parallex 拖入「應用程式」資料夾，退出磁碟映像檔，再開啟已安裝的應用程式。請依照入門指南連接 Windows 虛擬機器，並選擇介面語言。
+
+日本語：Parallex を「アプリケーション」にドラッグし、ディスクイメージを取り出してから、インストールしたアプリを開いてください。初回ガイドで Windows 仮想マシンの接続と表示言語の選択ができます。
+
+Español: Arrastra Parallex a Aplicaciones, expulsa la imagen de disco y abre la aplicación instalada. Sigue la guía de primeros pasos para conectar la máquina virtual de Windows y elegir el idioma.
+
+Deutsch: Ziehe Parallex in den Ordner „Programme“, wirf das Image aus und öffne die installierte App. In der Einführung kannst du die virtuelle Maschine mit Windows verbinden und die Sprache auswählen.
 EOF
 hdiutil create -quiet -fs HFS+ -format UDZO -volname "Parallex $version" -srcfolder "$stage" "$work/$name"
 if [ -n "${PARALLEX_SIGN_IDENTITY:-}" ]; then

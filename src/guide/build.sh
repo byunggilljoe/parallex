@@ -16,7 +16,8 @@ cp "$src/../../resources/Home.html" "$src/../../resources/PanelLanguage.js" "$ho
 cp "$src/../../resources/icons/Home.icns" "$guide/Resources/"
 cp "$src/../../resources/icons/Home.icns" "$home/Resources/"
 for panel in Home Guide; do
-    for lang in en ko; do
+    "$src/../../scripts/copy-locales.sh" "$1/Parallex$panel.app/Contents/Resources"
+    for lang in en ko zh-Hans zh-Hant ja es de; do
         destination="$1/Parallex$panel.app/Contents/Resources/$lang.lproj"
         mkdir -p "$destination"
         cp "$src/$lang.lproj/$panel.strings" "$destination/InfoPlist.strings"
