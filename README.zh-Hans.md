@@ -6,9 +6,9 @@
 
 ## 编辑和保存 Hangul 文档
 
-![从 Finder 打开 HWPX 文档，在 Hancom Hangul 窗口中编辑，按 ⌘S 保存到 Mac 上的原文件。](docs/images/document-workflow.png)
+![从访达打开的 HWPX 文档显示在独立的 Mac 窗口中，Hancom Hangul 在后台的 UTM Windows 虚拟机中运行。按 ⌘S 可保存到原文件。](docs/images/document-workflow.png)
 
-在“访达”中对 HWPX 文件选择“打开方式”→“Parallex”，即可在独立的 Mac 窗口中使用 UTM 里的 Windows 版 Hancom Hangul 编辑，按 ⌘S 就能保存到原文件，无需共享整个文件夹。
+在访达中对 HWPX 文件选择“打开方式”→“Parallex”，即可在独立的 Mac 窗口中编辑文档。在同一台 Mac 的后台，UTM 中的 Windows 虚拟机负责运行 Hancom Hangul。按 ⌘S 即可保存到原文件，无需共享整个文件夹。
 
 <details>
 <summary>查看 Hancom Hangul 和 Finder 的实际界面</summary>

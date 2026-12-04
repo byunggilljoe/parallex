@@ -6,9 +6,9 @@ Mac の Finder で開いた書類を、Windows 版のオフィスアプリで編
 
 ## Hangul 書類を開いて保存する
 
-![Finder で開いた HWPX 書類を Hancom Hangul で編集し、⌘S で Mac の元のファイルに保存する流れ](docs/images/document-workflow.png)
+![Finder から開いた HWPX 書類が Mac の独立したウインドウに表示され、UTM の Windows 仮想マシンで Hancom Hangul がバックグラウンドで動作する様子。⌘S で元のファイルに保存。](docs/images/document-workflow.png)
 
-Finder で HWPX ファイルの **「このアプリケーションで開く」→「Parallex」** を選ぶと、UTM 上の Windows 版 Hancom Hangul が Mac の独立したウインドウで開き、フォルダ全体を共有せずに ⌘S で元のファイルに保存できます。
+Finder で HWPX ファイルの **「このアプリケーションで開く」→「Parallex」** を選ぶと、書類が Mac の独立したウインドウで開きます。同じ Mac のバックグラウンドでは、UTM の Windows 仮想マシン上で Hancom Hangul が動作します。フォルダ全体を共有せずに、⌘S で元のファイルに保存できます。
 
 <details>
 <summary>実際の Hancom Hangul と Finder の画面を見る</summary>

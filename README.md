@@ -6,9 +6,9 @@ Open a document in Finder and edit it in its Windows application, in a window on
 
 ## Editing and saving a Hangul document
 
-![An HWPX file opens from Finder in a Hancom Hangul window, and ⌘S saves the edits to the same Mac file.](docs/images/document-workflow.png)
+![Finder opens an HWPX file in its own Mac window. Behind that window, Hancom Hangul runs in a Windows VM in UTM. ⌘S updates the original file.](docs/images/document-workflow.png)
 
-In Finder, choose **Open With → Parallex** for an HWPX file, edit it in a separate Mac window using Hancom Hangul for Windows in UTM, then press ⌘S to save back to the original without sharing its folder.
+In Finder, choose **Open With → Parallex** for an HWPX file. You edit the document in its own Mac window while a Windows VM in UTM runs Hancom Hangul in the background on the same Mac. Press ⌘S to save to the original file without sharing its folder.
 
 <details>
 <summary>Show the actual Hangul and Finder windows</summary>

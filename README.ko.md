@@ -6,9 +6,9 @@ Apple Silicon 맥에서 UTM의 Windows VM을 시작하고 맥의 한글·Word·E
 
 ## 한글 문서 열기와 저장
 
-![Finder에서 연 HWPX 문서를 한글 창에서 편집하고 ⌘S로 같은 맥 파일에 저장하는 흐름](docs/images/document-workflow.png)
+![Finder에서 연 HWPX 문서는 별도 맥 창에 보이고, 그 뒤에서는 UTM의 Windows 가상 머신이 한글을 실행합니다. ⌘S를 누르면 맥의 원본 파일에 저장됩니다.](docs/images/document-workflow.png)
 
-Finder에서 HWPX 파일의 **다음으로 열기 → Parallex**를 선택하면 UTM의 Windows용 한글이 별도 맥 창에 열리고, 폴더 전체를 공유할 필요 없이 ⌘S로 원본에 저장할 수 있습니다.
+Finder에서 HWPX 파일의 **다음으로 열기 → Parallex**를 선택하면 한글 문서가 별도 맥 창에 열립니다. 같은 맥의 백그라운드에서는 UTM의 Windows 가상 머신이 한글을 실행합니다. 폴더 전체를 공유할 필요 없이 ⌘S로 원본에 저장할 수 있습니다.
 
 <details>
 <summary>실제 한글 창과 Finder 화면 보기</summary>
