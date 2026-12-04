@@ -11,6 +11,18 @@ Open a document in Finder and edit it in its Windows application, in a window on
 | XLS, XLSX | Microsoft Excel |
 | PPT, PPTX | Microsoft PowerPoint |
 
+## Compare ways to use Windows apps on a Mac
+
+| What you want to do | Parallex | WinDinghy | Parallels Desktop (Standard) |
+|---|:---:|:---:|:---:|
+| **Use the app for free with no time limit** | **O** | **O** | **X** · 14-day trial |
+| **Edit a single document and save back to the Mac original without sharing its folder** | **O** | — | — |
+| Open a document from Finder directly in its Windows app | **O** | **X** · default launchers open the app only | **O** |
+| Show just the app window on your Mac, with the Windows desktop hidden | **O** · Hancom Hangul, Word, Excel, PowerPoint | **O** | **O** |
+| Keep using Windows in your existing UTM VM | **O** | **O** · advanced settings | **X** · uses its own VM |
+
+**O** means supported, **X** means unsupported, and **—** means we could not verify this behavior. Pricing covers the Mac app itself. Windows, Hancom Hangul, and Microsoft Office require separate licenses. [WinDinghy guide](https://github.com/chrisskurda/windinghy/blob/7b65b3a050fefcba629f38b4d6a25f4148e3ea61/README.md) · [Parallels Desktop trial](https://www.parallels.com/products/desktop/trial/)
+
 ## Install and connect Windows
 
 1. On an **Apple Silicon Mac running macOS 27.2 or later**, download the arm64 DMG from Releases. Open it, drag **Parallex** into **Applications**, eject the image, and launch the installed app. The current preview uses an ad-hoc signature and has not been notarized by Apple. [Release downloads and checksums](https://github.com/byunggilljoe/parallex/releases/latest) · [Apple’s guidance on opening downloaded apps](https://support.apple.com/en-us/102445)

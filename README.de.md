@@ -4,6 +4,18 @@
 
 Mit Parallex öffnest du Dokumente im Finder und bearbeitest sie in ihrer Windows-Anwendung in einem eigenen Fenster auf dem Mac. Windows läuft dabei in UTM auf einem Mac mit Apple-Chip. HWP- und HWPX-Dateien lassen sich in Hancom Hangul öffnen, DOC und DOCX in Word, XLS und XLSX in Excel sowie PPT und PPTX in PowerPoint.
 
+## Funktionsvergleich
+
+| Auswahlkriterium | Parallex | WinDinghy | Parallels Desktop Standard |
+|---|:---:|:---:|:---:|
+| **Die App ohne Zeitlimit kostenlos nutzen** | **O** | **O** | **X** · 14 Tage kostenlos testen |
+| **Ein einzelnes Dokument bearbeiten und Änderungen im Mac-Original speichern, ohne den ganzen Ordner freizugeben** | **O** | — | — |
+| Ein Dokument direkt aus dem Finder in einer Windows-App öffnen | **O** | **X** · der Starter öffnet nur die App | **O** |
+| Nur das App-Fenster auf dem Mac anzeigen, ohne den Windows-Desktop einzublenden | **O** · Hancom Hangul, Word, Excel und PowerPoint | **O** | **O** |
+| Eine vorhandene Windows-VM in UTM weiterverwenden | **O** | **O** · im erweiterten Modus | **X** · verwendet eine eigene VM |
+
+**O** bedeutet verfügbar, **X** bedeutet nicht verfügbar und **—** bedeutet nicht geprüft. Die Preisangabe gilt für die App. Für Windows, Hancom Hangul und Microsoft Office brauchst du separate Lizenzen. [WinDinghy-Dokumentation](https://github.com/chrisskurda/windinghy/blob/7b65b3a050fefcba629f38b4d6a25f4148e3ea61/README.md) · [Testversion von Parallels Desktop](https://www.parallels.com/products/desktop/trial/)
+
 ## Installation und Einrichtung
 
 1. Öffne auf einem Mac mit Apple-Chip und macOS 27.2 oder neuer die DMG-Datei für arm64. Ziehe **Parallex** in den Ordner **Programme**, wirf das Image aus und öffne die installierte App. Diese Vorschauversion ist ad hoc signiert und wurde von Apple noch nicht notarisiert. [Downloads und Prüfsummen](https://github.com/byunggilljoe/parallex/releases/latest)

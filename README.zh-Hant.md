@@ -4,6 +4,18 @@
 
 從 Mac 的 Finder 開啟文件，使用 Windows 版辦公軟體編輯。Parallex 透過 UTM 在配備 Apple 晶片的 Mac 上執行 Windows，並將編輯視窗顯示為 Mac 視窗。HWP、HWPX 以 Hancom Hangul 開啟，DOC、DOCX 以 Word 開啟，XLS、XLSX 以 Excel 開啟，PPT、PPTX 則以 PowerPoint 開啟。
 
+## 功能比較
+
+| 選擇標準 | Parallex | WinDinghy | Parallels Desktop（官網版） |
+| --- | :---: | :---: | :---: |
+| **可長期免費使用** | **O** | **O** | **X** · 可試用 14 天 |
+| **無須共享整個資料夾，即可編輯選取的單一文件，並將變更儲存到 Mac 上的原始檔案** | **O** | — | — |
+| 從 Finder 直接用 Windows 應用程式開啟文件 | **O** | **X** · 預設啟動器只能啟動應用程式 | **O** |
+| 在 Mac 上只顯示需要的應用程式視窗，隱藏 Windows 桌面 | **O** · Hancom Hangul、Word、Excel、PowerPoint | **O** | **O** |
+| 繼續使用已在 UTM 中安裝的 Windows | **O** | **O** · 需使用進階設定 | **X** · 使用自己的虛擬機器 |
+
+**O** 表示支援，**X** 表示不支援，**—** 表示尚未確認。免費僅指應用程式本身，Windows、Hancom Hangul 和 Microsoft Office 需要另行取得授權。[WinDinghy 使用說明](https://github.com/chrisskurda/windinghy/blob/7b65b3a050fefcba629f38b4d6a25f4148e3ea61/README.md) · [Parallels Desktop 試用說明](https://www.parallels.com/products/desktop/trial/)
+
 ## 安裝並連接 Windows
 
 1. 在配備 Apple 晶片並執行 macOS 27.2 或以上版本的 Mac 上開啟 arm64 版 DMG，將 Parallex 拖入「應用程式」資料夾。退出磁碟映像檔後，開啟安裝好的 App。目前的預覽版採用臨時簽署，尚未取得 Apple 公證。[下載安裝檔與校驗檔](https://github.com/byunggilljoe/parallex/releases/latest)

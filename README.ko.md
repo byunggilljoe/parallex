@@ -4,6 +4,18 @@
 
 Apple Silicon 맥에서 UTM의 Windows VM을 시작하고 맥의 한글·Word·Excel·PowerPoint 문서를 Windows 앱으로 엽니다. Windows 프로그램의 문서 창을 macOS 창에 표시합니다. Windows 설치 미디어와 오피스 프로그램은 별도로 준비합니다.
 
+## Windows 앱 사용 방식 비교
+
+| 선택 기준 | Parallex | WinDinghy | Parallels Desktop (Standard) |
+|---|:---:|:---:|:---:|
+| **기간 제한 없이 무료로 사용** | **O** | **O** | **X** · 14일 체험 |
+| **폴더 전체를 공유하지 않고, 선택한 문서 하나만 편집해 맥 원본에 저장** | **O** | — | — |
+| Finder에서 문서를 바로 Windows 앱으로 열기 | **O** | **X** · 기본 실행기는 앱만 실행 | **O** |
+| Windows 바탕화면 없이 필요한 앱 창만 맥에 표시 | **O** · 한글·Word·Excel·PowerPoint | **O** | **O** |
+| 이미 설치한 UTM의 Windows를 그대로 사용 | **O** | **O** · 고급 설정 | **X** · 자체 VM 사용 |
+
+**O**는 지원, **X**는 미지원, **—**는 해당 동작을 확인하지 못했다는 뜻입니다. 무료 여부는 앱 자체 기준이며 Windows·한글·MS Office 라이선스는 별도입니다. [WinDinghy 사용 설명서](https://github.com/chrisskurda/windinghy/blob/7b65b3a050fefcba629f38b4d6a25f4148e3ea61/README.md) · [Parallels Desktop 무료 체험 안내](https://www.parallels.com/products/desktop/trial/)
+
 ## 맥에 설치하기
 
 1. [GitHub 릴리스](https://github.com/byunggilljoe/parallex/releases)에서 `Parallex-…-arm64.dmg`를 다운로드합니다. **0.3.1 설치 파일은 Apple Silicon과 macOS 27.2 이상**이 필요합니다.

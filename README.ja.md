@@ -4,6 +4,18 @@
 
 Mac の Finder で開いた書類を、Windows 版のオフィスアプリで編集できます。Parallex は Apple シリコン搭載 Mac 上の UTM で Windows を動かし、編集画面を Mac のウインドウとして表示します。HWP・HWPX は Hancom Hangul、DOC・DOCX は Word、XLS・XLSX は Excel、PPT・PPTX は PowerPoint で開きます。
 
+## 機能の比較
+
+| 選ぶときの基準 | Parallex | WinDinghy | Parallels Desktop（公式サイト版） |
+| --- | :---: | :---: | :---: |
+| **期限なしで無料で使える** | **O** | **O** | **X** · 14 日間の体験版あり |
+| **フォルダ全体を共有せず、選んだ書類だけを編集して Mac 上の元のファイルに保存できる** | **O** | — | — |
+| Finder で選んだ書類を Windows アプリで直接開ける | **O** | **X** · 標準のランチャーはアプリの起動のみ | **O** |
+| Windows のデスクトップを隠し、必要なアプリのウインドウだけを Mac に表示できる | **O** · Hancom Hangul、Word、Excel、PowerPoint | **O** | **O** |
+| UTM にインストール済みの Windows をそのまま使える | **O** | **O** · 詳細設定が必要 | **X** · 独自の仮想マシンを使用 |
+
+**O** は対応、**X** は非対応、**—** は未確認を示します。無料かどうかはアプリ本体についての比較です。Windows、Hancom Hangul、Microsoft Office のライセンスは別途必要です。[WinDinghy の利用ガイド](https://github.com/chrisskurda/windinghy/blob/7b65b3a050fefcba629f38b4d6a25f4148e3ea61/README.md) · [Parallels Desktop の体験版](https://www.parallels.com/products/desktop/trial/)
+
 ## インストールと初期設定
 
 1. Apple シリコン搭載 Mac（macOS 27.2 以降）で arm64 版の DMG を開き、Parallex を「アプリケーション」にドラッグします。ディスクイメージを取り出し、コピーしたアプリを開いてください。現在のプレビュー版はアドホック署名を使用しており、Apple の公証を受けていません。[ダウンロードとチェックサム](https://github.com/byunggilljoe/parallex/releases/latest)
