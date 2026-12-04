@@ -1,0 +1,12 @@
+.DS_Store
+*.app/
+/dist/
+/build/
+*.dSYM/
+.env
+.env.*
+*.p12
+*.pfx
+*.mobileprovision
+*.utm/
+*.iso

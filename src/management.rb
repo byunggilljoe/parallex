@@ -1,0 +1,283 @@
+# encoding: UTF-8
+require_relative 'bridge'
+require 'base64'
+require 'uri'
+
+class Management < Bridge
+  LARGE_FILE_PREFERENCE = 'Parallex-LargeFiles.txt'
+  WEBCLIENT_SCRIPT = 'Parallex-Set-WebDAV-Limit.cmd'
+
+  def welcome_state
+    if File.file?(@settings)
+      begin
+        saved = config
+        return 'configured' if saved.is_a?(Hash) && %w[vm share].all? { |key| saved[key].is_a?(String) && !saved[key].empty? }
+      rescue JSON::ParserError
+        # A partially written or invalid connection can be set up again from the guide.
+      end
+    end
+    File.file?(welcome_marker) ? 'seen' : 'new'
+  end
+
+  def dismiss_welcome
+    return unless welcome_state == 'new'
+    FileUtils.mkdir_p(File.dirname(@settings), mode: 0700)
+    atomic_write(welcome_marker, "1\n")
+  end
+
+  private def welcome_marker
+    File.join(File.dirname(@settings), 'welcome-dismissed')
+  end
+
+  def windows_resources
+    bundled = File.join(__dir__, 'windows')
+    File.directory?(bundled) ? bundled : File.expand_path('../windows', __dir__)
+  end
+
+  def guest(script)
+    vm = config.fetch('vm')
+    prefix = "[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); $ProgressPreference='SilentlyContinue'; $ErrorActionPreference='Stop';\n"
+    wrapped = prefix + "try {\n" + script + "\n} catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }"
+    encoded = Base64.strict_encode64(wrapped.encode('UTF-16LE'))
+    utm('exec', vm, '--cmd', 'powershell.exe', '-NoProfile', '-NonInteractive', '-EncodedCommand', encoded)
+  end
+
+  def large_file_limit
+    value = guest(<<~'PS')
+      $service = Get-Service WebClient -ErrorAction SilentlyContinue
+      if (!$service) { throw 'Windows에서 WebClient 서비스를 찾을 수 없어요.' }
+      $key = Get-Item -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\WebClient\Parameters'
+      $limit = $key.GetValue('FileSizeLimitInBytes')
+      if ($null -eq $limit) { '50000000' }
+      elseif ($key.GetValueKind('FileSizeLimitInBytes') -eq 'DWord') { [long]$limit -band 4294967295L }
+      else { throw 'FileSizeLimitInBytes 값의 형식을 DWORD로 확인해 주세요.' }
+    PS
+    Integer(value, 10)
+  end
+
+  def large_file_mode(choice = nil)
+    path = File.join(File.realpath(config.fetch('share')), LARGE_FILE_PREFERENCE)
+    if choice.nil?
+      return 'stream' unless File.file?(path) && !File.symlink?(path)
+      return File.binread(path, 16).chomp == 'windows' ? 'windows' : 'stream'
+    end
+    raise '지원하지 않는 대용량 파일 전송 방식이에요.' unless %w[stream windows].include?(choice)
+    if choice == 'windows' && large_file_limit <= 50_000_000
+      raise 'Windows 공유 파일 한도가 아직 50 MB 이하예요. 설정 스크립트를 관리자 권한으로 실행하고 Windows를 재시작한 뒤 다시 선택해 주세요.'
+    end
+    atomic_write(path, choice + "\n")
+    choice
+  end
+
+  def export_large_file_script
+    root = File.realpath(config.fetch('share'))
+    path = File.join(root, WEBCLIENT_SCRIPT)
+    bytes = File.binread(File.join(windows_resources, WEBCLIENT_SCRIPT))
+    Tempfile.create(['.parallex-limit-', '.tmp'], root) do |tmp|
+      tmp.binmode
+      tmp.write(bytes)
+      tmp.close
+      begin
+        File.link(tmp.path, path)
+      rescue Errno::EEXIST
+        same_script = !File.symlink?(path) && File.file?(path) && File.size(path) == bytes.bytesize && File.binread(path) == bytes
+        raise "공유 폴더에 같은 이름의 다른 항목이 있어요. #{WEBCLIENT_SCRIPT}의 이름을 바꾼 뒤 다시 시도해 주세요." unless same_script
+      end
+    end
+    path
+  end
+
+  def snapshot_rows
+    rows = JSON.parse(utm('snapshot', 'list', config.fetch('vm'), '--json'))
+    raise '복구 지점 목록을 읽을 수 없어요.' unless rows.is_a?(Array)
+    rows
+  end
+
+  def snapshot_list
+    snapshot_rows.map { |row| "#{row.fetch('id')}  #{row.fetch('name').to_s.gsub(/[\r\n]/, ' ')}" }.join("\n")
+  end
+
+  def restore(id)
+    raise '선택한 복구 지점이 사라졌어요.' unless snapshot_rows.any? { |row| row.fetch('id') == id }
+    SaveSync.guard_restore(config.fetch('share'))
+    utm('snapshot', 'restore', config.fetch('vm'), '--snapshot', id)
+  end
+
+  def diagnostics
+    cfg = config
+    state = utm('status', cfg.fetch('vm'))
+    report = ["VM 상태  #{state}", "맥 공유 폴더  #{cfg.fetch('share')}"]
+    return report.join("\n") unless state == 'started'
+    begin
+      report << guest(<<~'PS')
+        $user=(Get-CimInstance Win32_ComputerSystem).UserName
+        if (!$user) { 'Windows 로그인 대기 중'; return }
+        "Windows 로그인  $user"
+        $workers=@(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object {$_.SessionId -ne 0})
+        foreach ($helper in 'Parallex','EditSync','WindowView') {
+          $active=$workers | Where-Object {$_.CommandLine -match ('-File\s+"?[^"]*\\Parallex\\'+$helper+'\.ps1(?:"|\s|$)')}
+          if($active){ "$helper  실행 중" }else{ "$helper  설치 또는 실행 필요" }
+        }
+      PS
+    rescue StandardError => e
+      report << "Windows 게스트 도구와 로그인 상태를 확인해 주세요. #{e.message}"
+    end
+    report.join("\n")
+  end
+
+  def install_helpers
+    root = File.realpath(config.fetch('share'))
+    names = %w[Parallex.ps1 EditSync.ps1 WindowView.ps1 WindowView.cs]
+    source = windows_resources
+    id = SecureRandom.uuid
+    stage = File.join(root, "Parallex-Setup-#{id}")
+    Dir.mkdir(stage, 0700)
+    begin
+      # Windows WebDAV can cache the previous contents (and missing paths).
+      # Start the guest installer only after publishing an entire fresh set.
+      hashes = names.each_with_object({}) do |name, result|
+        bytes = File.binread(File.join(source, name))
+        atomic_write(File.join(stage, name), bytes)
+        result[name] = Digest::SHA256.hexdigest(bytes)
+      end
+      plan = Base64.strict_encode64(JSON.generate(id: id, hashes: hashes))
+      result = guest(File.read(File.join(source, 'UserTask.ps1')) + "\n$installPlan='#{plan}'\n" +
+                     File.read(File.join(source, 'SetupHelpers.ps1')))
+      names.each { |name| atomic_write(File.join(root, name), File.binread(File.join(stage, name))) }
+      result
+    ensure
+      FileUtils.remove_entry_secure(stage)
+    end
+  end
+
+  def blank
+    cfg = config
+    with_document_vm(cfg) do
+      root=Pathname.new(File.realpath(cfg.fetch('share')))
+      views=root.join('Parallex View')
+      FileUtils.mkdir_p(views, mode: 0700)
+      raise '문서 창 폴더의 경로를 확인해 주세요.' unless views.realpath == views
+      id=SecureRandom.uuid
+      session=views.join(id)
+      Dir.mktmpdir('.launch-',views.to_s).tap do |temp|
+        begin
+          FileUtils.mkdir(File.join(temp,'input'))
+          File.write(File.join(temp,'heartbeat'),'')
+          File.write(File.join(temp,'request.json'), JSON.generate(session:id, family:'hwp', title:'한글 새 문서', launchBlank:true))
+          File.rename(temp,session)
+        ensure
+          FileUtils.remove_entry_secure(temp) if File.directory?(temp)
+        end
+      end
+      raise '한글 창을 열 수 없어요.' unless launch_view(session,'한글 새 문서')
+    end
+  end
+
+  def office_draft(family)
+    label,ext = {'word'=>['문서','docx'], 'excel'=>['통합 문서','xlsx'], 'powerpoint'=>['프레젠테이션','pptx']}.fetch(family)
+    directory = File.expand_path('~/Documents/Parallex')
+    FileUtils.mkdir_p(directory)
+    templates = File.join(__dir__, 'resources')
+    templates = File.expand_path('../resources', __dir__) unless File.directory?(templates)
+    file = File.join(directory, "#{label} #{Time.now.strftime('%Y-%m-%d %H%M%S')}-#{SecureRandom.hex(2)}.#{ext}")
+    File.open(file, 'wx', 0600) { |out| IO.copy_stream(File.join(templates, "blank.#{ext}"), out) }
+    enqueue([file])
+  end
+
+  def install_launchers
+    source = File.join(__dir__, 'Launchers')
+    destination = File.expand_path('~/Applications')
+    FileUtils.mkdir_p(destination)
+    Dir.glob(File.join(source, '*.app')).sort.each do |bundle|
+      target = File.join(destination, File.basename(bundle))
+      if File.exist?(target)
+        actual, _, ok = Open3.capture3('/usr/libexec/PlistBuddy', '-c', 'Print CFBundleIdentifier', File.join(target,'Contents/Info.plist'))
+        expected, = Open3.capture2('/usr/libexec/PlistBuddy', '-c', 'Print CFBundleIdentifier', File.join(bundle,'Contents/Info.plist'))
+        raise "같은 이름의 다른 앱이 있어요. #{target}" unless ok.success? && actual.strip == expected.strip && !File.symlink?(target)
+      end
+      _, error, ok = Open3.capture3('/usr/bin/ditto', bundle, target)
+      raise error unless ok.success?
+      lsregister = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
+      system(lsregister,'-f',target)
+    end
+    destination
+  end
+
+  def printer_queues
+    out, err, status = Open3.capture3({'LC_ALL'=>'C'}, '/usr/bin/lpstat', '-v')
+    return {} if !status.success? && (err + out).match?(/no destinations|no printers/i)
+    raise err unless status.success?
+    out.each_line.each_with_object({}) do |line, result|
+      match = /\Adevice for ([^:\s]+): (\S+)/.match(line)
+      result[match[1]] = match[2] if match
+    end
+  end
+
+  def default_printer
+    line, = Open3.capture2({'LC_ALL'=>'C'}, '/usr/bin/lpstat', '-d')
+    line[/system default destination:\s*(\S+)/,1]
+  end
+
+  def printer_uri(name, address)
+    uri = URI.parse(address)
+    return address if %w[ipp ipps].include?(uri.scheme) && uri.host && !%w[localhost 127.0.0.1 ::1].include?(uri.hostname) && !uri.userinfo
+    # USB and Bonjour queues can be used through the Mac's explicitly shared CUPS queue.
+    listing, = Open3.capture2('/sbin/ifconfig','-a')
+    bridge = listing.split(/^(?=\S)/).find do |section|
+      members=section.scan(/^\s*member:\s+(\S+)/).flatten
+      section.start_with?('bridge') && !members.empty? && members.all? { |member| member.start_with?('vmenet') }
+    end
+    ip = bridge && bridge[/^\s*inet (\d+\.\d+\.\d+\.\d+) /,1]
+    raise 'VM을 UTM 공유 네트워크에 연결하고 맥 시스템 설정에서 프린터 공유를 켜 주세요.' unless ip
+    "ipp://#{ip}:631/printers/#{URI::DEFAULT_PARSER.escape(name, /[^A-Za-z0-9_.-]/)}"
+  end
+
+  def sync_default_printer
+    name = default_printer
+    raise '맥 시스템 설정에서 기본 프린터를 먼저 선택해 주세요.' unless name
+    connect_printer(name, set_default: true)
+  end
+
+  def connect_printer(name, set_default: false)
+    address = printer_queues.fetch(name) { raise '맥에서 선택한 프린터를 찾을 수 없어요.' }
+    uri = printer_uri(name, address)
+    install = %w[UserTask.ps1 ConnectPrinter.ps1].map { |n| File.read(File.join(windows_resources,n)) }.join("\n")
+    data=Base64.strict_encode64(JSON.generate(name:"Parallex - #{name}",uri:uri,default:set_default))
+    guest("$printer=([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('#{data}')) | ConvertFrom-Json)\n"+install)
+  end
+end
+
+if $PROGRAM_NAME == __FILE__
+  begin
+    manager = Management.new
+    command = ARGV.shift
+    if %w[setup connect-printer printer-default large-file-limit].include?(command) ||
+       (command == 'large-file-mode' && ARGV.first == 'windows')
+      manager.manual_vm
+    elsif %w[snapshot-create snapshot-restore].include?(command)
+      manager.idle_power.manual!
+    end
+    case command
+    when 'welcome-state' then puts manager.welcome_state
+    when 'welcome-dismiss' then manager.dismiss_welcome
+    when 'large-file-mode' then puts manager.large_file_mode(ARGV.shift)
+    when 'large-file-limit' then puts manager.large_file_limit
+    when 'large-file-script' then puts manager.export_large_file_script
+    when 'diagnostics' then puts manager.diagnostics
+    when 'setup' then puts manager.install_helpers
+    when 'blank' then manager.blank
+    when 'office-draft' then manager.office_draft(ARGV.fetch(0))
+    when 'install-launchers' then puts manager.install_launchers
+    when 'snapshot-list' then puts manager.snapshot_list
+    when 'snapshot-create' then puts manager.utm('snapshot','create',manager.config.fetch('vm'),'--name',ARGV.fetch(0))
+    when 'snapshot-restore' then puts manager.restore(ARGV.fetch(0))
+    when 'printers' then puts manager.printer_queues.keys
+    when 'connect-printer' then puts manager.connect_printer(ARGV.fetch(0))
+    when 'printer-default' then puts manager.sync_default_printer
+    else raise '지원하지 않는 메뉴입니다.'
+    end
+  rescue StandardError => e
+    warn e.message
+    exit 1
+  end
+end

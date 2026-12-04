@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key>
+	<string>ParallexViewer</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.parallex.office.viewer</string>
+	<key>CFBundleIconFile</key>
+	<string>Viewer.icns</string>
+	<key>CFBundleName</key>
+	<string>Parallex 문서</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>사용자가 Windows 화면 보기를 선택하면 해당 UTM 창을 표시합니다.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>같은 맥의 Windows 가상 머신과 문서 화면과 입력을 빠르게 주고받습니다.</string>
+</dict>
+</plist>

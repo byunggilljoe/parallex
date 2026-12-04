@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>브라우저 그림 붙여넣기 검사</title>
+<!--
+  이 파일을 Chrome에서 연다. Parallex 한글에서 그림을 우클릭해 ‘복사하기’를 선택한 뒤
+  아래 편집 칸을 클릭하고 ⌘V를 누른다. 같은 그림을 선택해 ⌘C로도 반복한다.
+  브라우저가 받은 이미지 MIME·크기, 브라우저가 편집 칸에 새로 넣은 그림 수를 확인한다.
+  실제 키 입력으로 붙여넣으면 trusted가 true다. 클립보드 데이터는 전송하지 않는다.
+-->
+<style>
+  body { font: 16px system-ui; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }
+  #editor { min-height: 9rem; border: 1px solid #777; padding: 1rem; }
+  #result { white-space: pre-wrap; }
+</style>
+<p id="instruction">한글에서 그림을 복사한 뒤 아래 칸에 ⌘V로 붙여넣으세요.</p>
+<div id="editor" contenteditable="true" role="textbox" aria-labelledby="instruction"></div>
+<pre id="result" aria-live="polite"></pre>
+<script>
+  const editor = document.getElementById("editor");
+  const output = document.getElementById("result");
+  editor.focus();
+  editor.addEventListener("paste", async (event) => {
+    const existing = new Set(editor.querySelectorAll("img"));
+    const report = {
+      trusted: event.isTrusted,
+      types: Array.from(event.clipboardData.types),
+      images: [],
+      inserted: 0
+    };
+    // Capture the File objects synchronously while the event has clipboard access.
+    const images = Array.from(event.clipboardData.files).filter(file => file.type.startsWith("image/"));
+    for (const file of images) {
+      try {
+        const bitmap = await createImageBitmap(file);
+        report.images.push({mime: file.type, width: bitmap.width, height: bitmap.height});
+        bitmap.close();
+      } catch {
+        report.images.push({mime: file.type, error: "decode failed"});
+      }
+    }
+    // Let the browser perform its normal contenteditable paste, including when no file arrived.
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    report.inserted = Array.from(editor.querySelectorAll("img")).filter(image => !existing.has(image)).length;
+    output.textContent = JSON.stringify(report, null, 2);
+  });
+</script>
+</html>

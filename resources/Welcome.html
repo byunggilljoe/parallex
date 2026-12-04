@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Parallex 처음 사용자 안내</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --page: #fbfcfb; --rail: #f0f3f1; --card: #fff; --ink: #1d2c29;
+      --secondary: #4c5d58; --line: #d5ddd8; --accent: #206b58;
+      --strong: #145441; --tint: #dfede6; --shadow: rgba(23, 55, 42, .045);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+      color: var(--ink); background: var(--page);
+      -webkit-text-size-adjust: 100%;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #1c211f; --rail: #161c19; --card: #242b27; --ink: #eef3f0;
+        --secondary: #b3c1b9; --line: #414c45; --accent: #91d4b3;
+        --strong: #b7e9ce; --tint: #2c4036; --shadow: transparent;
+      }
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; height: 100vh; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    button:disabled { cursor: default; opacity: .42; }
+    h1, h2, p { margin: 0; }
+    .shell { display: grid; grid-template-columns: clamp(178px, 24vw, 236px) minmax(0, 1fr); height: 100%; }
+    .sidebar { overflow: auto; padding: 32px 14px; background: var(--rail); border-right: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 9px; padding: 0 10px; font-size: 21px; font-weight: 700; letter-spacing: -.8px; }
+    .mark { position: relative; width: 30px; height: 30px; flex: none; border-radius: 8px; background: #206b58; }
+    .mark::before, .mark::after { content: ""; position: absolute; width: 13px; height: 10px; border: 1.5px solid #fff; border-radius: 2px; }
+    .mark::before { top: 7px; left: 5px; opacity: .65; }
+    .mark::after { top: 11px; left: 10px; background: #206b58; }
+    .nav-title { font-size: 12px; font-weight: 650; color: var(--secondary); margin: 41px 10px 10px; }
+    .steps { list-style: none; margin: 0; padding: 0; }
+    .steps li + li { margin-top: 3px; }
+    .step { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border: 0; border-radius: 8px; background: transparent; text-align: start; font-size: 14px; font-weight: 500; }
+    .step:hover { background: var(--card); }
+    .step[aria-current="step"] { background: var(--tint); color: var(--strong); font-weight: 700; }
+    .number { display: grid; place-items: center; width: 22px; height: 22px; flex: none; border: 1px solid var(--line); border-radius: 50%; background: var(--page); color: var(--secondary); font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .step[aria-current="step"] .number { background: var(--accent); color: var(--page); border-color: var(--accent); }
+    main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+    .scroll { flex: 1; overflow: auto; min-height: 0; }
+    .stage { max-width: 790px; margin: 0 auto; padding: clamp(34px, 7vh, 64px) clamp(26px, 5vw, 62px) 32px; }
+    h1 { font-size: clamp(28px, 3.7vw, 43px); line-height: 1.22; font-weight: 730; letter-spacing: -.055em; word-break: keep-all; overflow-wrap: anywhere; }
+    h1:focus { outline: none; }
+    .intro { color: var(--secondary); margin-top: 14px; font-size: 15px; line-height: 1.65; word-break: keep-all; overflow-wrap: anywhere; }
+    .resources { display: grid; gap: 12px; margin-top: 28px; }
+    .card { padding: 17px 19px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 2px 5px var(--shadow); }
+    .with-icon { display: grid; grid-template-columns: 39px minmax(0, 1fr); column-gap: 12px; }
+    h2 { font-size: 16px; line-height: 1.4; font-weight: 680; letter-spacing: -.025em; }
+    .card p, .instruction p { color: var(--secondary); font-size: 14px; line-height: 1.6; margin-top: 4px; word-break: keep-all; overflow-wrap: anywhere; }
+    .glyph { width: 37px; height: 37px; position: relative; border-radius: 9px; display: grid; place-items: center; margin-top: 1px; }
+    .terminal { background: #e1eee8; color: #245b49; }
+    .terminal span { width: 23px; height: 17px; border: 1.6px solid currentColor; border-radius: 3px; font: 700 11px/14px ui-monospace, monospace; padding-left: 2px; }
+    .windows { background: #e5eff9; color: #276498; }
+    .panes { display: grid; grid-template-columns: 8px 8px; gap: 2px; transform: skewY(-6deg); }
+    .panes i { width: 8px; height: 8px; background: currentColor; }
+    @media (prefers-color-scheme: dark) {
+      .terminal { background: #294236; color: #b3dbbf; }
+      .windows { background: #2b3e50; color: #b1d2ef; }
+    }
+    .action { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 7px; color: var(--strong); background: var(--card); padding: 6px 10px; min-height: 32px; margin-top: 11px; font-size: 13px; font-weight: 620; text-align: start; }
+    .action:hover, .back:hover:not(:disabled) { background: var(--tint); }
+    .external { font-size: 16px; line-height: 1; }
+    .instructions { margin: 26px 0 0; padding: 0; list-style: none; }
+    .instruction { display: grid; grid-template-columns: 13px minmax(0,1fr); gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); }
+    .instruction::before { content: ""; width: 6px; height: 6px; border-radius: 50%; margin-top: 8px; margin-left: 2px; background: var(--accent); }
+    .status { margin-top: 16px; color: var(--strong); font-size: 13px; line-height: 1.5; }
+    .status:empty { display: none; }
+    footer { flex: none; border-top: 1px solid var(--line); padding: 14px clamp(22px, 4vw, 48px); display: flex; align-items: center; gap: 8px; background: var(--page); }
+    .progress { margin-right: auto; font-size: 12px; font-weight: 550; font-variant-numeric: tabular-nums; color: var(--secondary); }
+    .back, .next { border-radius: 8px; padding: 7px 15px; min-height: 34px; font-size: 14px; font-weight: 600; }
+    .back { border: 1px solid var(--line); background: var(--card); }
+    .next { border: 1px solid var(--accent); background: var(--accent); color: var(--page); }
+    .next:hover { background: var(--strong); border-color: var(--strong); }
+    .menu-link { border: 0; background: transparent; padding: 7px; min-height: 34px; color: var(--secondary); font-size: 13px; border-radius: 7px; }
+    .menu-link:hover { background: var(--tint); }
+    .reopen { margin-top: 12px; color: var(--secondary); font-size: 13px; line-height: 1.6; }
+    @media (max-width: 740px), (max-height: 545px) {
+      .stage { padding: 26px 24px; }
+      .resources, .instructions { margin-top: 19px; }
+      .card { padding: 13px 15px; }
+      .nav-title { margin-top: 29px; }
+      .intro { margin-top: 10px; }
+    }
+    @media (max-width: 570px) {
+      .shell { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); }
+      .sidebar { padding: 10px 14px; border: 0; border-bottom: 1px solid var(--line); }
+      .brand { display: none; }
+      .nav-title { margin: 0 3px 5px; }
+      .steps { display: flex; gap: 3px; }
+      .steps li + li { margin-top: 0; }
+      .step { width: auto; padding: 4px; gap: 5px; }
+      .step .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .step[aria-current="step"] .label { position: static; width: auto; height: auto; padding-right: 4px; clip-path: none; }
+      .stage { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><span class="mark" aria-hidden="true"></span>Parallex</div>
+    <nav aria-labelledby="nav-title">
+      <h2 class="nav-title" id="nav-title">처음 사용자 안내</h2>
+      <ol class="steps">
+        <li><button class="step" aria-controls="prepare" aria-current="step"><span class="number" aria-hidden="true">1</span><span class="label">설치 파일 준비</span></button></li>
+        <li><button class="step" aria-controls="vm"><span class="number" aria-hidden="true">2</span><span class="label">가상 머신 연결</span></button></li>
+        <li><button class="step" aria-controls="windows"><span class="number" aria-hidden="true">3</span><span class="label">Windows 설정</span></button></li>
+        <li><button class="step" aria-controls="office"><span class="number" aria-hidden="true">4</span><span class="label">오피스 앱 설치</span></button></li>
+        <li><button class="step" aria-controls="helpers"><span class="number" aria-hidden="true">5</span><span class="label">문서 도우미 설치</span></button></li>
+        <li><button class="step" aria-controls="document"><span class="number" aria-hidden="true">6</span><span class="label">첫 문서 열기</span></button></li>
+      </ol>
+    </nav>
+  </aside>
+  <main>
+    <div class="scroll">
+      <div class="stage">
+        <section id="prepare" aria-labelledby="prepare-title">
+          <h1 id="prepare-title" tabindex="-1">UTM과 Windows 준비하기</h1>
+          <p class="intro">Parallex는 Windows에서 실행되는 한글과 Office의 문서 창을 맥에 표시합니다. Apple Silicon 맥에 아래 두 가지를 준비하세요.</p>
+          <div class="resources">
+            <div class="card with-icon">
+              <span class="glyph terminal" aria-hidden="true"><span>›_</span></span>
+              <div><h2>UTM</h2><p>맥에서 Windows 가상 머신을 실행하는 앱입니다. 내려받은 UTM을 응용 프로그램 폴더에 설치하세요.</p>
+                <button class="action" data-action="utm-download">UTM 다운로드 페이지 <span class="external" aria-hidden="true">↗</span></button></div>
+            </div>
+            <div class="card with-icon">
+              <span class="glyph windows" aria-hidden="true"><span class="panes"><i></i><i></i><i></i><i></i></span></span>
+              <div><h2>Windows 11 Arm64 ISO</h2><p>새로 설치한다면 Microsoft 페이지에서 제품 언어를 선택하고 ISO 파일을 맥에 저장하세요. UTM에 이미 Windows가 있다면 다음 단계에서 연결하세요.</p>
+                <button class="action" data-action="windows-download">Microsoft 다운로드 페이지 <span class="external" aria-hidden="true">↗</span></button></div>
+            </div>
+          </div>
+        </section>
+        <section id="vm" aria-labelledby="vm-title" hidden>
+          <h1 id="vm-title" tabindex="-1">가상 머신 연결하기</h1>
+          <p class="intro">Parallex와 Windows는 맥의 공유 폴더를 통해 문서를 주고받습니다. 사용할 가상 머신을 선택하세요.</p>
+          <div class="resources">
+            <div class="card"><h2>새로 설치할 때</h2><p>아래 버튼으로 ISO 파일을 선택하세요. 폴더 선택 창에서 맥의 ‘문서’ 안에 ‘Parallex 공유’ 같은 새 폴더를 만들어 선택한 뒤 가상 머신 이름을 입력하세요.</p><button class="action" data-action="create-vm">새 가상 머신 만들기</button></div>
+            <div class="card"><h2>기존 Windows가 있을 때</h2><p>UTM 가상 머신의 공유(Sharing) 설정에서 SPICE WebDAV를 선택하고 맥 폴더에 읽기·쓰기를 허용하세요. 아래에서 같은 가상 머신과 같은 폴더를 선택합니다.</p><button class="action" data-action="connect-vm">기존 가상 머신 연결</button></div>
+          </div>
+        </section>
+        <section id="windows" aria-labelledby="windows-title" hidden>
+          <h1 id="windows-title" tabindex="-1">Windows와 게스트 도구 설정하기</h1>
+          <p class="intro">Windows 화면에서 설치를 마친 뒤 UTM 게스트 도구를 설치하면 공유 폴더를 사용할 수 있습니다.</p>
+          <ol class="instructions">
+            <li class="instruction"><div><h2>Windows 설치 및 로그인</h2><p>Windows 설치 안내를 따라 바탕 화면까지 이동하세요. 기존 가상 머신은 문서를 편집할 Windows 계정으로 로그인하세요.</p><button class="action" data-action="show-windows">Windows 화면 보기</button></div></li>
+            <li class="instruction"><div><h2>게스트 도구 설치 후 재시작</h2><p>도구 디스크를 연결하고 Windows 탐색기의 ‘내 PC’에서 해당 CD를 열어 설치 프로그램을 실행하세요. 설치를 마치면 Windows를 재시작하고 다시 로그인하세요.</p><button class="action" data-action="guest-tools">게스트 도구 디스크 연결</button></div></li>
+          </ol>
+        </section>
+        <section id="office" aria-labelledby="office-title" hidden>
+          <h1 id="office-title" tabindex="-1">문서를 편집할 앱 설치하기</h1>
+          <p class="intro">Windows 화면에서 사용할 앱을 설치하고 보유한 라이선스로 인증하세요. 설치한 앱을 한 번 열어 첫 실행 안내를 마쳐 주세요.</p>
+          <ul class="instructions">
+            <li class="instruction"><div><h2>한컴 한글</h2><p>HWP와 HWPX 문서를 편집하려면 Windows용 한컴오피스 한글을 설치하세요.</p></div></li>
+            <li class="instruction"><div><h2>Microsoft Office</h2><p>편집할 문서 형식에 맞춰 Windows용 Word, Excel 또는 PowerPoint를 설치하세요.</p></div></li>
+          </ul>
+          <button class="action" data-action="show-windows">Windows 화면 보기</button>
+        </section>
+        <section id="helpers" aria-labelledby="helpers-title" hidden>
+          <h1 id="helpers-title" tabindex="-1">문서 도우미 설치하기</h1>
+          <p class="intro">도우미가 맥에서 선택한 문서를 Windows 앱으로 열고, 편집한 내용을 맥 원본에 반영합니다.</p>
+          <ol class="instructions">
+            <li class="instruction"><div><h2>공유 폴더 확인</h2><p>Windows 탐색기에서 맥과 연결한 공유 폴더를 열어 보세요. 폴더가 보이지 않으면 Windows 설정 단계에서 게스트 도구 설치와 재시작을 확인하세요.</p></div></li>
+            <li class="instruction"><div><h2>로그인한 계정에 설치</h2><p>Windows에 로그인한 채 아래 버튼을 누르고 설치 결과를 확인하세요. 도우미는 이후 Windows에 로그인할 때 함께 시작됩니다.</p><button class="action" data-action="install-helpers">문서 도우미 설치 및 갱신</button></div></li>
+          </ol>
+        </section>
+        <section id="document" aria-labelledby="document-title" hidden>
+          <h1 id="document-title" tabindex="-1">첫 문서 열고 저장하기</h1>
+          <p class="intro">맥에 있는 문서 사본으로 열기와 저장을 확인해 보세요. 공유 폴더 밖의 파일도 선택할 수 있습니다.</p>
+          <ol class="instructions">
+            <li class="instruction"><div><h2>맥에서 사본 열기</h2><p>Finder에서 파일을 우클릭해 ‘다음으로 열기 → Parallex’를 선택하세요. 아래 버튼으로도 문서를 고를 수 있습니다.</p><button class="action" data-action="open-document">문서 선택하기</button></div></li>
+            <li class="instruction"><div><h2>한 줄 편집하고 ⌘S로 저장</h2><p>문서 창에서 내용을 바꾼 뒤 저장하세요. 제목 막대의 저장 상태를 확인하고 문서를 닫았다가 같은 맥 파일을 다시 열어 편집한 내용이 남아 있는지 확인하세요.</p></div></li>
+          </ol>
+          <p class="reopen">이 안내는 Parallex 홈의 ‘처음 사용자 안내’에서 다시 열 수 있습니다.</p>
+        </section>
+        <p class="status" role="status" id="action-status"></p>
+      </div>
+    </div>
+    <footer>
+      <span id="progress" class="progress">1 / 6 단계</span>
+      <button class="back" id="previous" disabled>이전</button>
+      <button class="next" id="next">다음</button>
+      <button class="menu-link" id="menu" data-action="menu">Parallex 홈으로</button>
+    </footer>
+  </main>
+</div>
+<script>
+  'use strict';
+  const steps = Array.from(document.querySelectorAll('.step'));
+  const panels = steps.map(button => document.getElementById(button.getAttribute('aria-controls')));
+  const previous = document.getElementById('previous');
+  const next = document.getElementById('next');
+  const menu = document.getElementById('menu');
+  const status = document.getElementById('action-status');
+  let current = 0;
+
+  function showStep(index, focusHeading) {
+    if (!Number.isInteger(index) || index < 0 || index >= steps.length) return;
+    current = index;
+    steps.forEach((button, i) => {
+      panels[i].hidden = index !== i;
+      if (index === i) button.setAttribute('aria-current', 'step');
+      else button.removeAttribute('aria-current');
+    });
+    previous.disabled = index === 0;
+    next.hidden = index === steps.length - 1;
+    menu.className = next.hidden ? 'next' : 'menu-link';
+    document.getElementById('progress').textContent = (index + 1) + ' / ' + steps.length + ' 단계';
+    document.querySelector('.scroll').scrollTop = 0;
+    status.textContent = '';
+    if (focusHeading) panels[index].querySelector('h1').focus();
+  }
+
+  steps.forEach((button, i) => {
+    button.addEventListener('click', () => showStep(i, true));
+    button.addEventListener('keydown', event => {
+      let target;
+      if (event.key === 'ArrowDown' || event.key === 'ArrowRight') target = Math.min(i + 1, steps.length - 1);
+      else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') target = Math.max(i - 1, 0);
+      else if (event.key === 'Home') target = 0;
+      else if (event.key === 'End') target = steps.length - 1;
+      else return;
+      event.preventDefault();
+      showStep(target, false);
+      steps[target].focus();
+    });
+  });
+  previous.addEventListener('click', () => showStep(current - 1, true));
+  next.addEventListener('click', () => showStep(current + 1, true));
+
+  const actions = new Set(['utm-download', 'windows-download', 'create-vm', 'connect-vm', 'show-windows', 'guest-tools', 'install-helpers', 'open-document', 'menu']);
+  document.querySelectorAll('button[data-action]').forEach(button => {
+    button.addEventListener('click', () => {
+      const action = button.dataset.action;
+      if (!actions.has(action)) return;
+      try {
+        window.webkit.messageHandlers.parallex.postMessage(action);
+      } catch {
+        status.textContent = 'Parallex 앱에서 처음 사용자 안내를 열면 이 기능을 사용할 수 있습니다.';
+      }
+    });
+  });
+</script>
+</body>
+</html>
