@@ -1,4 +1,9 @@
 {
+  "Sign in to Windows in UTM, then open Automatic sign-in again.": "請先在 UTM 中登入 Windows，然後重新開啟「Windows 自動登入」。",
+  "Windows could not download Microsoft Autologon. Check the VM’s internet connection and try again.": "Windows 無法下載 Microsoft Autologon。請檢查虛擬機器的網際網路連線後再試一次。",
+  "Windows could not verify the Microsoft Autologon download. Check the VM’s date, trusted certificates, and internet connection.": "Windows 無法驗證下載的 Microsoft Autologon。請檢查虛擬機器的日期、受信任的憑證和網際網路連線。",
+  "Administrator approval was cancelled in Windows. Open Automatic sign-in again to continue.": "已在 Windows 中取消系統管理員核准。若要繼續，請重新開啟「Windows 自動登入」。",
+  "Windows could not open Autologon. Check the UTM window and ask your Windows administrator if approval is required.": "Windows 無法開啟 Autologon。請查看 UTM 視窗，如需核准，請聯絡 Windows 系統管理員。",
   "Windows status": "Windows 狀態",
   "OK": "好",
   "Save your open Windows documents before requesting shutdown.": "請先儲存 Windows 中開啟的文件，再關機。",

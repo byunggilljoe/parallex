@@ -168,6 +168,23 @@ class Management < Bridge
     end
   end
 
+  def open_autologon
+    script = %w[UserTask.ps1 OpenAutologon.ps1].map { |name| File.read(File.join(windows_resources, name)) }.join("\n")
+    case guest(script)
+    when 'opened' then 'opened'
+    when 'sign-in-required'
+      raise ParallexLanguage.t('UTM에서 Windows에 로그인한 뒤 자동 로그인 설정을 다시 여세요.', 'Sign in to Windows in UTM, then open Automatic sign-in again.')
+    when 'download-unavailable'
+      raise ParallexLanguage.t('Windows에서 Microsoft Autologon을 다운로드할 수 없어요. VM의 인터넷 연결을 확인한 뒤 다시 시도하세요.', 'Windows could not download Microsoft Autologon. Check the VM’s internet connection and try again.')
+    when 'verification-failed'
+      raise ParallexLanguage.t('Windows에서 Microsoft Autologon 다운로드를 검증할 수 없어요. VM의 날짜, 신뢰할 수 있는 인증서, 인터넷 연결을 확인하세요.', 'Windows could not verify the Microsoft Autologon download. Check the VM’s date, trusted certificates, and internet connection.')
+    when 'elevation-cancelled'
+      raise ParallexLanguage.t('Windows에서 관리자 승인이 취소됐어요. 계속하려면 자동 로그인 설정을 다시 여세요.', 'Administrator approval was cancelled in Windows. Open Automatic sign-in again to continue.')
+    else
+      raise ParallexLanguage.t('Windows에서 Autologon을 열 수 없어요. UTM 창을 확인하고, 승인이 필요하면 Windows 관리자에게 문의하세요.', 'Windows could not open Autologon. Check the UTM window and ask your Windows administrator if approval is required.')
+    end
+  end
+
   def blank
     cfg = config
     with_document_vm(cfg) do
@@ -275,6 +292,8 @@ if $PROGRAM_NAME == __FILE__
     if %w[setup connect-printer printer-default large-file-limit].include?(command) ||
        (command == 'large-file-mode' && ARGV.first == 'windows')
       manager.manual_vm
+    elsif command == 'autologon'
+      manager.manual_vm(start_if_stopped: true)
     elsif %w[snapshot-create snapshot-restore].include?(command)
       manager.idle_power.manual!
     end
@@ -286,6 +305,7 @@ if $PROGRAM_NAME == __FILE__
     when 'large-file-script' then puts manager.export_large_file_script
     when 'diagnostics' then puts manager.diagnostics
     when 'setup' then puts manager.install_helpers
+    when 'autologon' then puts manager.open_autologon
     when 'blank' then manager.blank
     when 'office-draft' then manager.office_draft(ARGV.fetch(0))
     when 'install-launchers' then puts manager.install_launchers

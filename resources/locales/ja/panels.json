@@ -1,4 +1,9 @@
 {
+  "Automatic Windows sign-in": "Windows の自動サインイン",
+  "With automatic sign-in enabled, anyone who starts this VM can use the selected account. Windows lock settings still apply when a paused VM resumes.": "自動サインインを有効にすると、この仮想マシンを起動できる人は選択したアカウントを使えます。一時停止した仮想マシンの再開時には、Windows のロック設定が適用されます。",
+  "Sign in to Windows first. In Microsoft Autologon, check the username and domain, enter that account’s password, and choose Enable. To turn it off, open Autologon again and choose Disable.": "まず Windows にサインインします。Microsoft Autologon でユーザー名とドメインを確認し、そのアカウントのパスワードを入力して Enable を選びます。無効にするには、Autologon を開き直して Disable を選びます。",
+  "The first download needs internet access in Windows. Setup requires administrator approval. Windows administrators can recover the stored password.": "初回ダウンロードには Windows のインターネット接続が必要です。設定には管理者の承認が必要です。Windows の管理者は保存されたパスワードを取得できます。",
+  "Open Autologon in Windows": "Windows で Autologon を開く",
   "Parallex Home": "Parallex ホーム",
   "App menu": "アプリメニュー",
   "Documents": "書類",

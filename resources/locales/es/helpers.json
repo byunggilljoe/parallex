@@ -1,4 +1,9 @@
 {
+  "Sign in to Windows in UTM, then open Automatic sign-in again.": "Inicia sesión en Windows desde UTM y vuelve a abrir «Inicio de sesión automático en Windows».",
+  "Windows could not download Microsoft Autologon. Check the VM’s internet connection and try again.": "Windows no pudo descargar Microsoft Autologon. Comprueba la conexión a Internet de la máquina virtual y vuelve a intentarlo.",
+  "Windows could not verify the Microsoft Autologon download. Check the VM’s date, trusted certificates, and internet connection.": "Windows no pudo verificar la descarga de Microsoft Autologon. Comprueba la fecha, los certificados de confianza y la conexión a Internet de la máquina virtual.",
+  "Administrator approval was cancelled in Windows. Open Automatic sign-in again to continue.": "Se canceló la autorización del administrador en Windows. Vuelve a abrir «Inicio de sesión automático en Windows» para continuar.",
+  "Windows could not open Autologon. Check the UTM window and ask your Windows administrator if approval is required.": "Windows no pudo abrir Autologon. Revisa la ventana de UTM y consulta al administrador de Windows si necesitas autorización.",
   "Windows status": "Estado de Windows",
   "OK": "Aceptar",
   "Save your open Windows documents before requesting shutdown.": "Guarda los documentos abiertos en Windows antes de apagarlo.",

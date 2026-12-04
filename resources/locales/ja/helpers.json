@@ -1,4 +1,9 @@
 {
+  "Sign in to Windows in UTM, then open Automatic sign-in again.": "UTM で Windows にサインインしてから、「Windows の自動サインイン」を開き直してください。",
+  "Windows could not download Microsoft Autologon. Check the VM’s internet connection and try again.": "Windows で Microsoft Autologon をダウンロードできませんでした。仮想マシンのインターネット接続を確認してから、もう一度お試しください。",
+  "Windows could not verify the Microsoft Autologon download. Check the VM’s date, trusted certificates, and internet connection.": "Windows でダウンロードした Microsoft Autologon を検証できませんでした。仮想マシンの日付、信頼された証明書、インターネット接続を確認してください。",
+  "Administrator approval was cancelled in Windows. Open Automatic sign-in again to continue.": "Windows で管理者による承認がキャンセルされました。続けるには「Windows の自動サインイン」を開き直してください。",
+  "Windows could not open Autologon. Check the UTM window and ask your Windows administrator if approval is required.": "Windows で Autologon を開けませんでした。UTM のウインドウを確認し、承認が必要な場合は Windows の管理者にお問い合わせください。",
   "Windows status": "Windows の状態",
   "OK": "OK",
   "Save your open Windows documents before requesting shutdown.": "シャットダウンする前に、Windows で開いている書類を保存してください。",

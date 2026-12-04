@@ -49,12 +49,15 @@ After ⌘S, use the save-status menu to reveal the updated original in Finder.
 3. Give the VM **read/write** access to a Mac folder through UTM’s **SPICE WebDAV** sharing. In Windows, install the UTM guest tools, sign in, and install the office applications you plan to use.
 4. In the Windows setup assistant in Parallex, install or update the document helpers for the signed-in Windows user. Open a copy of a test document, edit it, press **⌘S**, and check the Mac original.
 
+To sign in automatically when Windows starts, sign in once and open **Windows → Automatic Windows sign-in** in Parallex Home. Enter your Windows account password in Microsoft Autologon inside the VM and choose **Enable**. To turn it off, reopen Autologon and choose **Disable**. Anyone who can start that VM can use the account. [Microsoft Autologon](https://learn.microsoft.com/en-us/sysinternals/downloads/autologon)
+
 ## Open, edit, and save
 
 - **Open a file.** In Finder, choose **Open With → Parallex**, or press **⌘O** in Parallex Home. Pick an application in Home to start a new document. The open-window list brings a document forward even if you minimized it.
 - **Save back to the Mac.** Press **⌘S**. Files outside the shared folder, Word documents opened through Finder, and files larger than 50 MB use a Windows working copy. Parallex syncs saved changes back to the original Mac location. The save-status button in the title bar shows where a synced file was written.
 - **Save under a new name.** For a synced working copy, press **⌘⇧S** and save under the new name alongside the working file in Windows. The new copy appears next to the Mac original. If both systems edit the original independently, Parallex preserves the Windows version in a separate file.
 - **Copy and paste.** Use **⌘C / ⌘V** between document viewers connected to the same Windows VM to keep Excel formulas, formatted text, and pictures. You can also copy text and images between a viewer and a Mac app. When copying a picture from Hangul’s context menu, wait for the copy confirmation before pasting into a Mac app that accepts images.
+- **Sharper text on Retina displays.** The viewer requests Retina pixels automatically on a compatible direct connection. A choice you already saved in **Display** takes precedence. Check **Display → Display and Input Latency…** for the requested and received sizes. If the Windows work area is too small, increase the VM’s resolution in **Windows Settings → System → Display**. UTM guest tools and **Auto resolution** let the Windows display follow the size of the UTM window. [UTM display guide](https://docs.getutm.app/guest-support/dynamic-resolution/)
 - **Manage power.** With automatic pausing enabled, Parallex waits one minute after the last document window closes, then checks for pending saves and transfers before pausing the VM. Opening another document resumes Windows. The switch is in Home under **Windows**.
 
 ## Choose a language
@@ -78,6 +81,6 @@ On an Apple Silicon Mac with Xcode Command Line Tools installed, run the followi
 ./scripts/package.sh # Build a fresh DMG and its .sha256 file in dist/
 ```
 
-To check a downloaded DMG, place it and the matching checksum file in the same folder and run `shasum -a 256 -c Parallex-0.3.2-arm64.dmg.sha256`. The minimum macOS version of a source-built package depends on the AppleScript runtime on the build Mac.
+To check a downloaded DMG, place it and the matching checksum file in the same folder and run `shasum -a 256 -c Parallex-0.4.0-arm64.dmg.sha256`. The minimum macOS version of a source-built package depends on the AppleScript runtime on the build Mac.
 
 For a Developer ID distribution, set `PARALLEX_SIGN_IDENTITY` to the certificate name. To also submit the DMG for notarization and staple the ticket, set `PARALLEX_NOTARY_PROFILE` to the name of a configured `notarytool` Keychain profile before running the packaging script. [Bundled template notices](resources/Template-Notices.txt)

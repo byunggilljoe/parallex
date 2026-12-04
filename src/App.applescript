@@ -75,6 +75,11 @@ on performHomeAction(action)
 				my bridge({"start"})
 			else if action is "show-windows" then
 				my showWindowsWindow(false)
+			else if action is "auto-logon" then
+				my showWindowsWindow(true)
+				with timeout of 180 seconds
+					my manage({"autologon"})
+				end timeout
 			else if action is "vm-status" then
 				set stateMessage to my windowsStatusMessage(my bridge({"status"}))
 				set powerMessage to my resourceCommand("power.rb", {"status"})

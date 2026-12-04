@@ -1,4 +1,9 @@
 {
+  "Automatic Windows sign-in": "Inicio de sesión automático en Windows",
+  "With automatic sign-in enabled, anyone who starts this VM can use the selected account. Windows lock settings still apply when a paused VM resumes.": "Si activas el inicio de sesión automático, cualquier persona que inicie esta máquina virtual podrá usar la cuenta elegida. Al reanudar una máquina en pausa, siguen vigentes los ajustes de bloqueo de Windows.",
+  "Sign in to Windows first. In Microsoft Autologon, check the username and domain, enter that account’s password, and choose Enable. To turn it off, open Autologon again and choose Disable.": "Primero inicia sesión en Windows. En Microsoft Autologon, comprueba el nombre de usuario y el dominio, introduce la contraseña de esa cuenta y selecciona «Enable». Para desactivarlo, vuelve a abrir Autologon y selecciona «Disable».",
+  "The first download needs internet access in Windows. Setup requires administrator approval. Windows administrators can recover the stored password.": "Windows necesita conexión a Internet para la primera descarga. La configuración requiere permisos de administrador. Los administradores de Windows pueden recuperar la contraseña guardada.",
+  "Open Autologon in Windows": "Abrir Autologon en Windows",
   "Parallex Home": "Inicio de Parallex",
   "App menu": "Menú de la aplicación",
   "Documents": "Documentos",

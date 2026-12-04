@@ -41,12 +41,16 @@
 2. 依照初次使用指南安裝 UTM。你可以連接現有的 Windows 11 Arm 虛擬機器，也可以用 Arm64 ISO 建立新的虛擬機器。[UTM](https://getutm.app/) · [Windows 11 Arm64](https://www.microsoft.com/software-download/windows11arm64)
 3. 在 UTM 透過 SPICE WebDAV 分享一個可讀寫的 Mac 資料夾。登入 Windows，安裝 UTM 客體工具與需要的辦公軟體。回到 Parallex 的 Windows 設定輔助程式，為目前登入的 Windows 使用者安裝或更新文件輔助程式。
 
+若要在 Windows 啟動時自動登入，請先登入一次，再到 Parallex 首頁開啟 **Windows → Windows 自動登入**。在虛擬機器內的 Microsoft Autologon 輸入 Windows 帳戶密碼，並選擇 **Enable**。若要關閉此功能，請再次開啟工具並選擇 **Disable**。啟用後，能啟動虛擬機器的人都可以使用該帳戶。
+
 ## 開啟、編輯與儲存
 
 - 在 Finder 中按右鍵，從「打開檔案的應用程式」選取 Parallex。也可以在 Parallex 主畫面按 ⌘O 開啟文件，或選取應用程式來新增文件。
 - 按 ⌘S 儲存。對於共享資料夾以外的文件、從 Finder 開啟的 Word 文件，以及超過 50 MB 的檔案，Parallex 會使用 Windows 工作複本編輯，再把儲存的變更同步回 Mac 原始檔案。可在標題列查看儲存狀態與位置。
 - 若要替同步中的文件另存新檔，請按 ⌘⇧S，在 Windows 工作複本所在的資料夾中以新名稱儲存。新檔案會出現在 Mac 原始文件旁邊。
 - 使用 ⌘C 和 ⌘V 複製、貼上文字與圖片。啟用自動暫停後，關閉最後一個文件視窗一分鐘後，Parallex 會確認儲存與傳輸已完成，再暫停虛擬機器。下次開啟文件時會自動繼續執行。
+
+使用 Retina 顯示器及相容的直接連線時，檢視器會自動要求較高的解析度。如果先前在 **顯示** 選單中選過畫質，會沿用已儲存的設定。實際解析度受 Windows 工作區大小限制。你可以在 Windows 的 **設定 → 系統 → 顯示器** 調整虛擬機器的顯示解析度。
 
 ## 選擇介面語言
 

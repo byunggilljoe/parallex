@@ -41,12 +41,16 @@ Tras guardar con ⌘S, usa el menú de estado de guardado para mostrar el origin
 2. Abre la guía de primeros pasos e instala UTM. Conecta una máquina virtual existente con Windows 11 Arm o crea una con una ISO para Arm64. [UTM](https://getutm.app/) · [Windows 11 Arm64](https://www.microsoft.com/software-download/windows11arm64)
 3. Comparte una carpeta del Mac con permisos de lectura y escritura mediante SPICE WebDAV en UTM. Inicia sesión en Windows e instala las herramientas de invitado de UTM y las aplicaciones de ofimática que vayas a usar. Desde el asistente de configuración de Windows de Parallex, instala o actualiza los componentes de integración de documentos.
 
+Para iniciar sesión automáticamente al arrancar Windows, inicia sesión una vez y abre **Windows → Inicio de sesión automático en Windows** en Parallex. Introduce la contraseña de tu cuenta de Windows en Microsoft Autologon dentro de la máquina virtual y pulsa **Enable**. Para desactivarlo, vuelve a abrir la herramienta y pulsa **Disable**. Quien pueda arrancar la máquina virtual podrá usar esa cuenta.
+
 ## Abrir, editar y guardar
 
 - En el Finder, haz clic con el botón secundario en un archivo y elige **Abrir con → Parallex**. En la ventana principal de Parallex, usa **⌘O** para abrir un archivo o elige una aplicación para crear un documento.
 - Pulsa **⌘S** para guardar. Para documentos fuera de la carpeta compartida, archivos de Word abiertos desde el Finder y archivos de más de 50 MB, Parallex usa una copia de trabajo en Windows y sincroniza los cambios con el original del Mac. Puedes consultar el destino en la barra de título.
 - Para guardar una copia sincronizada con otro nombre, pulsa **⌘⇧S** y guárdala junto a la copia de trabajo en Windows. El nuevo archivo aparecerá junto al original en el Mac. Si se modifica el original en ambos sistemas por separado, Parallex conserva la versión de Windows en otro archivo.
 - Usa **⌘C** y **⌘V** para copiar y pegar texto e imágenes. Si activas la pausa automática, Parallex espera un minuto después de cerrar la última ventana de documento y comprueba si hay operaciones de guardado o transferencias pendientes antes de pausar Windows. La máquina virtual se reanuda al abrir otro documento.
+
+En una pantalla Retina, el visor solicita más píxeles cuando la conexión directa es compatible. Si ya elegiste una opción en **Visualización**, se respeta esa preferencia. El área de trabajo de Windows limita la resolución disponible. Puedes ajustar la resolución de la máquina virtual en **Configuración → Sistema → Pantalla** de Windows.
 
 ## Idioma de la interfaz
 
