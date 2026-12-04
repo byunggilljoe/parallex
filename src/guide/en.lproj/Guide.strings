@@ -1,0 +1,3 @@
+"CFBundleName" = "Parallex Getting Started";
+"CFBundleDisplayName" = "Parallex Getting Started";
+"NSAppleEventsUsageDescription" = "Parallex opens and configures your Windows virtual machine in UTM during setup.";

@@ -1,4 +1,5 @@
 # encoding: UTF-8
+require_relative 'language'
 require 'json'
 require 'fileutils'
 require 'open3'
@@ -17,21 +18,21 @@ class Bridge
   end
 
   def utm(*args)
-    raise '응용 프로그램 폴더에 UTM을 설치해 주세요.' unless @ctl
+    raise ParallexLanguage.t('응용 프로그램 폴더에 UTM을 설치해 주세요.', 'Install UTM in your Applications folder.') unless @ctl
     out, err, status = Open3.capture3(@ctl, *args)
     raise [err.strip, out.strip].reject(&:empty?).join("\n") unless status.success?
     out.strip
   end
 
   def config
-    raise '먼저 가상 머신과 공유 폴더를 연결해 주세요.' unless File.file?(@settings)
+    raise ParallexLanguage.t('먼저 가상 머신과 공유 폴더를 연결해 주세요.', 'Connect a virtual machine and a shared folder first.') unless File.file?(@settings)
     JSON.parse(File.read(@settings))
   end
 
   def connect(uuid, share)
     utm('status', uuid)
     root = File.realpath(share)
-    raise '폴더를 선택해 주세요.' unless File.directory?(root)
+    raise ParallexLanguage.t('폴더를 선택해 주세요.', 'Choose a folder.') unless File.directory?(root)
     FileUtils.mkdir_p(File.dirname(@settings), mode: 0700)
     idle_power.manual! do
       atomic_write(@settings, JSON.generate(vm: uuid, share: root))
@@ -75,14 +76,14 @@ class Bridge
     case status
     when 'started', 'starting', 'resuming' then return
     when 'stopped', 'paused' then utm('start', vm)
-    else raise "현재 VM 상태는 #{status}입니다. 잠시 후 다시 시도해 주세요."
+    else raise ParallexLanguage.t("현재 VM 상태는 #{status}입니다. 잠시 후 다시 시도해 주세요.", "The VM is #{status}. Try again in a moment.")
     end
   end
 
   def stage_document(file, root)
     copies = root.join('Parallex Documents')
     FileUtils.mkdir_p(copies, mode: 0700)
-    raise '문서 복사 폴더의 경로를 확인해 주세요.' unless copies.realpath == copies
+    raise ParallexLanguage.t('문서 복사 폴더의 경로를 확인해 주세요.', 'Check the path to the document working folder.') unless copies.realpath == copies
     name = file.basename.to_s.gsub(/[\\:*?"<>|\x00-\x1f]/, '_')
     name = "_#{name}" if name.match?(/\A(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\.|$)/i)
     directory = Dir.mktmpdir('open-', copies.to_s)
@@ -146,7 +147,7 @@ class Bridge
       next false unless request && request['family'] == family && request['session'] == session.basename.to_s &&
         ((family == 'hwp' && request['launchBlank'] == true) || request['parentSession'].to_s.match?(UUID))
       result = focus_native_view(session, relative)
-      raise '문서 창의 응답을 기다리고 있어요. 잠시 후 다시 열어 주세요.' if result == :busy
+      raise ParallexLanguage.t('문서 창의 응답을 기다리고 있어요. 잠시 후 다시 열어 주세요.', 'Waiting for the document window to respond. Try opening it again in a moment.') if result == :busy
       result == :focused
     rescue Errno::ENOENT
       false
@@ -245,7 +246,7 @@ class Bridge
             end
             return [:focused, nil]
           end
-          raise '기존 문서 창이 응답을 기다리고 있어요. 잠시 후 다시 열어 주세요.' if result == :busy
+          raise ParallexLanguage.t('기존 문서 창이 응답을 기다리고 있어요. 잠시 후 다시 열어 주세요.', 'The open document window is waiting for a response. Try opening it again in a moment.') if result == :busy
           break if Time.now.to_f >= deadline
           sleep 0.15
         end
@@ -269,7 +270,7 @@ class Bridge
   def publish_view(root, id, edit_id, relative, title)
     views = root.join('Parallex View')
     FileUtils.mkdir_p(views, mode: 0700)
-    raise '문서 창 폴더의 경로를 확인해 주세요.' unless views.realpath == views
+    raise ParallexLanguage.t('문서 창 폴더의 경로를 확인해 주세요.', 'Check the path to the document window folder.') unless views.realpath == views
     session = views.join(id)
     family = SaveSync::FAMILIES.fetch(File.extname(title).downcase)
     hint = edit_id || File.basename(File.dirname(relative))
@@ -291,7 +292,7 @@ class Bridge
   def post_open(root, id, edit_id, relative, title, baseline)
     queue = root.join(edit_id ? 'Parallex Edit Inbox' : 'Parallex Inbox')
     FileUtils.mkdir_p(queue, mode: 0700)
-    raise '요청 폴더가 공유 폴더 밖에 있습니다.' unless queue.realpath == queue
+    raise ParallexLanguage.t('요청 폴더가 공유 폴더 밖에 있습니다.', 'The request folder is outside the shared folder.') unless queue.realpath == queue
     job = {path: relative}
     job[:editSession] = edit_id if edit_id
     job[:workingName] = title if edit_id && title != File.basename(relative)
@@ -320,7 +321,7 @@ class Bridge
       baseline = Digest::SHA256.file(staged).hexdigest
       edit_id = SaveSync.register(file, staged, baseline)
     end
-    raise 'Windows에서 사용할 수 없는 문서 경로입니다.' if rel.to_s.match?(/[\\:*?"<>|\x00-\x1f]/)
+    raise ParallexLanguage.t('Windows에서 사용할 수 없는 문서 경로입니다.', 'Windows cannot open this document path.') if rel.to_s.match?(/[\\:*?"<>|\x00-\x1f]/)
     view_id = working_copy && !previous ? edit_id : SecureRandom.uuid
     title = previous ? previous.fetch('workingName') : rel.basename.to_s
     session = publish_view(root, view_id, edit_id, rel.to_s, title)
@@ -329,7 +330,7 @@ class Bridge
     path = index.join("#{view_id}.json")
     atomic_write(path, JSON.generate(record))
     post_open(root, view_id, edit_id, rel.to_s, title, baseline)
-    raise '맥 문서 창을 열 수 없어요.' unless launch_view(session, file.basename.to_s)
+    raise ParallexLanguage.t('맥 문서 창을 열 수 없어요.', 'Couldn’t open the document window on your Mac.') unless launch_view(session, file.basename.to_s)
     atomic_write(path, JSON.generate(record.merge(launched: Time.now.to_f)))
     if previous
       old_index = index.join("#{previous.fetch('view')}.json")
@@ -340,10 +341,10 @@ class Bridge
   def enqueue(paths)
     cfg = config
     root = Pathname.new(File.realpath(cfg.fetch('share')))
-    raise '문서 창 구성 요소를 찾을 수 없어요. Parallex 앱을 다시 빌드해 주세요.' unless File.directory?(viewer_bundle)
+    raise ParallexLanguage.t('문서 창 구성 요소를 찾을 수 없어요. Parallex 앱을 다시 빌드해 주세요.', 'The document viewer is missing. Reinstall Parallex.') unless File.directory?(viewer_bundle)
     files = paths.map do |path|
       file = Pathname.new(File.realpath(path))
-      raise '한글, Word, Excel, PowerPoint 문서를 선택해 주세요.' unless file.file? && SaveSync::FAMILIES.key?(file.extname.downcase)
+      raise ParallexLanguage.t('한글, Word, Excel, PowerPoint 문서를 선택해 주세요.', 'Choose a Hangul, Word, Excel, or PowerPoint document.') unless file.file? && SaveSync::FAMILIES.key?(file.extname.downcase)
       file
     end
     index_key = Digest::SHA256.hexdigest(JSON.generate([cfg.fetch('vm'), root.to_s]))

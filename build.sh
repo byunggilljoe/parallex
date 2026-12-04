@@ -15,7 +15,7 @@ plutil -replace CFBundleIconFile -string Background.icns "$panel/Contents/Info.p
 ./scripts/finish-bundle.sh "$panel"
 ./viewer/build.sh "$res"
 ./src/guide/build.sh "$res"
-cp src/bridge.rb src/sync.rb src/power.rb src/management.rb src/create-vm.applescript src/boot-installer.applescript src/utm-action.applescript src/guide-action.applescript src/home-action.applescript README.md "$res/"
+cp src/language.rb src/bridge.rb src/sync.rb src/power.rb src/management.rb src/create-vm.applescript src/boot-installer.applescript src/utm-action.applescript src/guide-action.applescript src/home-action.applescript README.md README.ko.md "$res/"
 mkdir -p "$res/resources"
 cp resources/blank.docx resources/blank.xlsx resources/blank.pptx resources/Template-Notices.txt "$res/resources/"
 ./src/build-launchers.sh "$res/Launchers"
@@ -23,6 +23,11 @@ mkdir -p "$res/windows"
 cp windows/* "$res/windows/"
 plist="$app/Contents/Info.plist"
 plutil -replace CFBundleIdentifier -string local.parallex.office "$plist"
+plutil -replace CFBundleDevelopmentRegion -string en "$plist"
+for lang in en ko; do
+    mkdir -p "$res/$lang.lproj"
+    cp "resources/$lang.lproj/InfoPlist.strings" "$res/$lang.lproj/"
+done
 cp resources/icons/Background.icns "$res/"
 for icon in HWP Word Excel PowerPoint; do
     cp "resources/icons/$icon.icns" "$res/"
@@ -30,7 +35,7 @@ done
 plutil -remove CFBundleIconName "$plist" >/dev/null 2>&1 || :
 plutil -replace CFBundleIconFile -string Background.icns "$plist"
 plutil -replace CFBundleDocumentTypes -json '[
-    {"CFBundleTypeName":"한글 문서","CFBundleTypeRole":"Editor","LSHandlerRank":"Alternate","CFBundleTypeExtensions":["hwp","hwpx"],"CFBundleTypeIconFile":"HWP.icns"},
+    {"CFBundleTypeName":"Hancom Hangul Document","CFBundleTypeRole":"Editor","LSHandlerRank":"Alternate","CFBundleTypeExtensions":["hwp","hwpx"],"CFBundleTypeIconFile":"HWP.icns"},
     {"CFBundleTypeName":"Word Document","CFBundleTypeRole":"Editor","LSHandlerRank":"Alternate","CFBundleTypeExtensions":["doc","docx"],"CFBundleTypeIconFile":"Word.icns"},
     {"CFBundleTypeName":"Excel Workbook","CFBundleTypeRole":"Editor","LSHandlerRank":"Alternate","CFBundleTypeExtensions":["xls","xlsx"],"CFBundleTypeIconFile":"Excel.icns"},
     {"CFBundleTypeName":"PowerPoint Presentation","CFBundleTypeRole":"Editor","LSHandlerRank":"Alternate","CFBundleTypeExtensions":["ppt","pptx"],"CFBundleTypeIconFile":"PowerPoint.icns"}

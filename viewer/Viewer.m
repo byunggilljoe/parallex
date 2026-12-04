@@ -1,7 +1,9 @@
 #import <Cocoa/Cocoa.h>
 #import <math.h>
+#import "../src/Language.h"
 #import "DisplayPreferences.h"
 #import "DocumentIcon.h"
+#import "GuestMessages.h"
 #import "DirectLink.h"
 #import "DocumentFocus.h"
 #import "ChildDocuments.h"
@@ -77,7 +79,8 @@ static NSDictionary *keyEvent(NSInteger vk, BOOL down) {
 @property(assign) NSTimeInterval viewportRetry;
 @property(copy) NSString *marked;
 @property(assign) NSRange selection;
-@property(copy) NSString *status;
+@property(copy) NSString *guestLaunchMessage;
+@property BOOL newHangulDocument;
 @property(strong) NSMutableArray<NSDictionary *> *pending;
 @property(copy) NSString *pendingToken;
 @property(strong) NSTimer *timer;
@@ -159,16 +162,71 @@ static NSDictionary *keyEvent(NSInteger vk, BOOL down) {
     self.documentIconAccessory.view = imageView;
     [self updateDocumentIconPath:nil];
 }
+- (void)setUpMenus {
+    NSMenu *bar = [NSMenu new];
+    NSMenu *appMenu = [NSMenu new];
+    [bar addItemWithTitle:@"Parallex" action:NULL keyEquivalent:@""].submenu = appMenu;
+    [appMenu addItemWithTitle:PXL(@"Parallex 문서 닫기", @"Close Parallex Document") action:@selector(performClose:) keyEquivalent:@"q"];
+    if (documentShortcutKey(self.documentFamily)) {
+        NSString *shortcuts = [shortcutTitle(self.documentFamily) stringByAppendingString:@"…"];
+        [appMenu addItemWithTitle:shortcuts action:@selector(configureShortcuts:) keyEquivalent:@""].target = self;
+    }
+
+    NSMenu *file = [[NSMenu alloc] initWithTitle:PXL(@"파일", @"File")];
+    [bar addItemWithTitle:file.title action:NULL keyEquivalent:@""].submenu = file;
+    [file addItemWithTitle:PXL(@"새 문서", @"New Document") action:@selector(newDocument:) keyEquivalent:@"n"].target = self;
+
+    NSMenu *window = [[NSMenu alloc] initWithTitle:PXL(@"창", @"Window")];
+    [bar addItemWithTitle:window.title action:NULL keyEquivalent:@""].submenu = window;
+    [window addItemWithTitle:PXL(@"창 닫기", @"Close Window") action:@selector(performClose:) keyEquivalent:@"w"];
+    [window addItemWithTitle:PXL(@"최소화", @"Minimize") action:@selector(performMiniaturize:) keyEquivalent:@"m"];
+    [window addItemWithTitle:PXL(@"Windows 화면 보기", @"Show Windows Desktop") action:@selector(showWindows:) keyEquivalent:@""];
+
+    NSMenu *display = [[NSMenu alloc] initWithTitle:PXL(@"화면", @"Display")];
+    [bar addItemWithTitle:display.title action:NULL keyEquivalent:@""].submenu = display;
+    NSArray *modes = @[PXL(@"이 디스플레이에서 기본 배율", @"Default Scaling on This Display"),
+                       PXL(@"이 디스플레이에서 선명하게", @"Sharper on This Display")];
+    for (NSString *title in modes) {
+        NSMenuItem *mode = [display addItemWithTitle:title action:@selector(chooseDisplayMode:) keyEquivalent:@""];
+        mode.target = self;
+        mode.tag = display.numberOfItems - 1;
+    }
+    [display addItemWithTitle:PXL(@"화면 및 입력 지연 정보", @"Display and Input Latency…")
+                       action:@selector(showDisplayInfo:) keyEquivalent:@""].target = self;
+    NSApp.mainMenu = bar;
+}
+- (NSString *)documentIconLabel:(NSString *)resource {
+    NSDictionary *labels = @{@"HWP":PXL(@"한글 문서", @"Hangul Document"), @"Word":PXL(@"Word 문서", @"Word Document"), @"Excel":PXL(@"Excel 통합 문서", @"Excel Workbook"),
+                             @"PowerPoint":PXL(@"PowerPoint 프레젠테이션", @"PowerPoint Presentation"), @"Viewer":PXL(@"Parallex 문서", @"Parallex Document")};
+    return labels[resource];
+}
+- (NSString *)displayDocumentName {
+    if (self.workingName && ![self.workingName isEqual:self.initialWorkName]) return self.workingName;
+    if (self.newHangulDocument) return PXL(@"한글 새 문서", @"New Hangul Document");
+    return self.documentName ?: PXL(@"Parallex 문서", @"Parallex Document");
+}
+- (void)languageChanged:(NSNotification *)notification {
+    PXReloadLanguage();
+    [self setUpMenus];
+    self.showWindowsButton.title = PXL(@"Windows 화면 보기", @"Show Windows Desktop");
+    if (!self.dialogFrame) self.window.title = [self displayDocumentName];
+    NSString *resource = documentIconResource(self.documentFamily, self.initialWorkName, self.documentName);
+    self.documentIconAccessory.view.accessibilityLabel = [self documentIconLabel:resource];
+    if (self.imageNotice) [self updateCopyNoticeLabel];
+    self.saveStatus.nextRead = 0;
+    [self.saveStatus refreshForFile:self.workingName ?: self.initialWorkName];
+    self.needsLayout = YES;
+    self.needsDisplay = YES;
+}
 - (void)startWithRequest:(NSDictionary *)request {
     self.pending = [NSMutableArray array];
     NSString *name=request[@"title"];
     self.documentFamily=request[@"family"];
     NSString *resource = documentIconResource(self.documentFamily, name, self.documentName);
-    NSDictionary *labels = @{@"HWP":@"한글 문서", @"Word":@"Word 문서", @"Excel":@"Excel 통합 문서",
-                             @"PowerPoint":@"PowerPoint 프레젠테이션", @"Viewer":@"Parallex 문서"};
-    [self installDocumentIcon:[NSBundle.mainBundle imageForResource:resource] label:labels[resource]];
+    [self installDocumentIcon:[NSBundle.mainBundle imageForResource:resource] label:[self documentIconLabel:resource]];
     self.hangulDocument=[self.documentFamily isEqual:@"hwp"];
-    self.nativeDocumentWindow=request[@"parentSession"] || (self.hangulDocument && [request[@"launchBlank"] isEqual:@YES]);
+    self.newHangulDocument = self.hangulDocument && [request[@"launchBlank"] isEqual:@YES];
+    self.nativeDocumentWindow = request[@"parentSession"] || self.newHangulDocument;
     self.saveStatus=[[SaveStatus alloc] initWithWindow:self.window
         editID:request[@"editSession"] ?: self.session.lastPathComponent];
     self.childLauncher=[ChildDocumentLauncher new];
@@ -181,12 +239,11 @@ static NSDictionary *keyEvent(NSInteger vk, BOOL down) {
     self.link.received=^(NSDictionary *header, NSImage *image){ [weakSelf receiveDirect:header image:image]; };
     self.link.disconnected=^{ [weakSelf lostDirectLink]; };
     [self.link start];
-    self.status = @"Windows에서 문서를 여는 중…";
-    self.window.title = self.documentName;
+    self.window.title = [self displayDocumentName];
     self.window.delegate = self;
     self.window.acceptsMouseMovedEvents = YES;
     self.waitingSince = NSProcessInfo.processInfo.systemUptime;
-    self.showWindowsButton = [NSButton buttonWithTitle:@"Windows 화면 보기" target:self action:@selector(showWindows:)];
+    self.showWindowsButton = [NSButton buttonWithTitle:PXL(@"Windows 화면 보기", @"Show Windows Desktop") target:self action:@selector(showWindows:)];
     self.showWindowsButton.hidden = YES;
     [self addSubview:self.showWindowsButton];
     self.timer = [NSTimer timerWithTimeInterval:0.075 target:self selector:@selector(tick:) userInfo:nil repeats:YES];
@@ -288,18 +345,23 @@ static NSDictionary *keyEvent(NSInteger vk, BOOL down) {
     self.imageNotice.hidden=YES;
     self.imageNoticeDeadline=0;
 }
+- (void)updateCopyNoticeLabel {
+    NSTextField *label = (NSTextField *)self.imageNotice.view;
+    label.stringValue = PXL(@"그림 복사됨", @"Image Copied");
+    label.accessibilityLabel = PXL(@"맥 클립보드에 그림이 복사됨", @"Image copied to the Mac clipboard");
+    [label sizeToFit];
+    [label setFrameSize:NSMakeSize(label.frame.size.width + 14, label.frame.size.height)];
+}
 - (void)showImageCopyNotice:(NSTimeInterval)now {
     if (!self.window || self.closing) return;
     if (!self.imageNotice) {
-        NSTextField *label=[NSTextField labelWithString:@"그림 복사됨"];
+        NSTextField *label=[NSTextField labelWithString:@""];
         label.alignment=NSTextAlignmentCenter;
         label.font=[NSFont systemFontOfSize:NSFont.smallSystemFontSize];
-        label.accessibilityLabel=@"맥 클립보드에 그림이 복사됨";
-        [label sizeToFit];
-        [label setFrameSize:NSMakeSize(label.frame.size.width+14,label.frame.size.height)];
         self.imageNotice=[NSTitlebarAccessoryViewController new];
         self.imageNotice.layoutAttribute=NSLayoutAttributeRight;
         self.imageNotice.view=label;
+        [self updateCopyNoticeLabel];
         [self.window addTitlebarAccessoryViewController:self.imageNotice];
     }
     self.imageNotice.hidden=NO;
@@ -575,8 +637,7 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
         self.marked = nil;
         if (!self.clipboardRequestID) self.awaitingCopy=NO;
         NSString *launchError=f[@"launchError"];
-        self.status = !stale && [launchError isKindOfClass:NSString.class] && launchError.length && launchError.length<=300
-            ? launchError : (now-self.waitingSince>10 ? @"Windows 로그인과 문서 창 도우미 설치를 확인해 주세요." : @"Windows에서 문서 창을 기다리는 중…");
+        self.guestLaunchMessage = !stale && [launchError isKindOfClass:NSString.class] && launchError.length<=300 ? launchError : nil;
         self.showWindowsButton.hidden = now-self.waitingSince<=10;
         self.needsDisplay = YES;
     } else if ([f[@"seq"] isKindOfClass:NSNumber.class] &&
@@ -597,8 +658,7 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
                 NSString *stem = self.workStem;
                 BOOL dialog = f[@"dialog"] ? [f[@"dialog"] boolValue] :
                     (title.length && stem.length && ![title.lowercaseString hasPrefix:stem.lowercaseString]);
-                NSString *name = self.workingName && ![self.workingName isEqual:self.initialWorkName] ? self.workingName : self.documentName;
-                self.window.title = dialog && title.length ? title : name;
+                self.window.title = dialog && title.length ? title : [self displayDocumentName];
                 NSDictionary *base = [f[@"baseRect"] isKindOfClass:NSDictionary.class] ? f[@"baseRect"] : nil;
                 NSRect rect = NSMakeRect([base[@"x"] integerValue], [base[@"y"] integerValue],
                                          [base[@"width"] integerValue], [base[@"height"] integerValue]);
@@ -647,12 +707,13 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
 }
 - (void)showDisplayInfo:(id)sender {
     NSArray *sorted=[self.latencySamples sortedArrayUsingSelector:@selector(compare:)];
-    NSString *timing=sorted.count ? [NSString stringWithFormat:@"최근 %lu회 입력 후 변경 화면 수신까지 중앙값 %lu ms · 95백분위 %lu ms",
-        (unsigned long)sorted.count,(unsigned long)latencyPercentile(sorted,.5),(unsigned long)latencyPercentile(sorted,.95)] : @"키보드나 마우스로 편집하면 직접 연결 지연을 측정합니다.";
-    NSAlert *alert=[NSAlert new]; alert.messageText=@"문서 화면 정보";
-    alert.informativeText=[NSString stringWithFormat:@"%@ · 맥 %.1f× · Windows 화면 %.0f × %.0f px\n%@ · %@\n%@",
-        self.window.screen.localizedName ?: @"디스플레이",self.window.backingScaleFactor,self.pixels.width,self.pixels.height,
-        self.direct ? @"VM 직접 연결" : @"공유 폴더 연결",self.sharpDisplay ? @"선명하게" : @"기본 배율",timing];
+    NSString *timing=sorted.count ? [NSString stringWithFormat:PXL(@"최근 %lu회 입력 후 변경 화면 수신까지 중앙값 %lu ms · 95백분위 %lu ms", @"Input to updated frame, last %lu events: median %lu ms · 95th percentile %lu ms"),
+        (unsigned long)sorted.count,(unsigned long)latencyPercentile(sorted,.5),(unsigned long)latencyPercentile(sorted,.95)] : PXL(@"키보드나 마우스로 편집하면 직접 연결 지연을 측정합니다.", @"Type or click in the document to measure direct connection latency.");
+    NSAlert *alert=[NSAlert new]; alert.messageText=PXL(@"문서 화면 정보", @"Document Display Information");
+    alert.informativeText=[NSString stringWithFormat:PXL(@"%@ · 맥 %.1f× · Windows 화면 %.0f × %.0f px\n%@ · %@\n%@", @"%@ · Mac %.1f× · Windows %.0f × %.0f px\n%@ · %@\n%@"),
+        self.window.screen.localizedName ?: PXL(@"디스플레이", @"Display"),self.window.backingScaleFactor,self.pixels.width,self.pixels.height,
+        self.direct ? PXL(@"VM 직접 연결", @"Direct VM connection") : PXL(@"공유 폴더 연결", @"Shared folder connection"),self.sharpDisplay ? PXL(@"선명하게", @"Sharper") : PXL(@"기본 배율", @"Default scaling"),timing];
+    [alert addButtonWithTitle:PXL(@"확인", @"OK")];
     [alert beginSheetModalForWindow:self.window completionHandler:nil];
 }
 - (void)windowDidEndLiveResize:(NSNotification *)notification {
@@ -691,14 +752,31 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
 - (NSDictionary *)labelStyle {
     return @{ NSFontAttributeName:[NSFont systemFontOfSize:15], NSForegroundColorAttributeName:NSColor.labelColor };
 }
+- (NSString *)waitingStatus {
+    if (self.guestLaunchMessage.length) return localizedGuestLaunchMessage(self.guestLaunchMessage);
+    if (NSProcessInfo.processInfo.systemUptime - self.waitingSince > 10)
+        return PXL(@"Windows 로그인과 문서 창 도우미 설치를 확인해 주세요.", @"Sign in to Windows and check that the document helper is installed.");
+    return PXL(@"Windows에서 문서 창을 기다리는 중…", @"Waiting for the Windows document window…");
+}
 - (void)drawRect:(NSRect)dirty {
     [NSColor.windowBackgroundColor setFill]; NSRectFill(dirty);
     if (self.frameImage) {
         [self.frameImage drawInRect:self.imageRect fromRect:NSZeroRect operation:NSCompositingOperationSourceOver
                            fraction:1 respectFlipped:YES hints:nil];
     } else {
-        NSSize s = [self.status sizeWithAttributes:self.labelStyle];
-        [self.status drawAtPoint:NSMakePoint(NSMidX(self.bounds)-s.width/2,NSMidY(self.bounds)-s.height/2) withAttributes:self.labelStyle];
+        NSString *status = [self waitingStatus];
+        CGFloat width = MAX(1, NSWidth(self.bounds) - 32);
+        NSMutableParagraphStyle *paragraph = [NSMutableParagraphStyle new];
+        paragraph.alignment = NSTextAlignmentCenter;
+        paragraph.lineBreakMode = NSLineBreakByWordWrapping;
+        NSMutableDictionary *style = [self.labelStyle mutableCopy];
+        style[NSParagraphStyleAttributeName] = paragraph;
+        NSStringDrawingOptions options = NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingUsesFontLeading;
+        NSRect measured = [status boundingRectWithSize:NSMakeSize(width, CGFLOAT_MAX)
+                                               options:options attributes:style context:nil];
+        CGFloat height = ceil(NSHeight(measured));
+        CGFloat y = NSMidY(self.bounds) - (self.showWindowsButton.hidden ? height/2 : height - 7);
+        [status drawWithRect:NSMakeRect(16, y, width, height) options:options attributes:style context:nil];
     }
     if (self.hasMarkedText) {
         NSString *text = self.marked;
@@ -753,7 +831,7 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
     if ([self.pendingToken isEqual:self.token]) {
         NSDictionary *packet = @{@"events":[self.pending copy], @"window":self.token};
         if (![self sendPacket:packet]) {
-            self.window.title = @"문서 입력을 전달할 수 없어요";
+            self.window.title = PXL(@"문서 입력을 전달할 수 없어요", @"Couldn’t send input to the document");
         }
     }
     [self.pending removeAllObjects];
@@ -931,8 +1009,10 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
     [NSWorkspace.sharedWorkspace openURLs:@[route] withApplicationAtURL:launcher
         configuration:NSWorkspaceOpenConfiguration.configuration completionHandler:^(NSRunningApplication *application __unused,NSError *error) {
             if (error) dispatch_async(dispatch_get_main_queue(),^{
-                NSAlert *alert=[NSAlert alertWithError:error];
-                alert.messageText=@"맥에 새 문서를 만들 수 없어요";
+                NSAlert *alert=[NSAlert new];
+                alert.informativeText = error.localizedDescription;
+                alert.messageText=PXL(@"맥에 새 문서를 만들 수 없어요", @"Couldn’t create a document on your Mac");
+                [alert addButtonWithTitle:PXL(@"확인", @"OK")];
                 [alert beginSheetModalForWindow:self.window completionHandler:nil];
             });
         }];
@@ -1061,10 +1141,10 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
     if (self.confirmationVisible || !self.window.isVisible) return;
     self.confirmationVisible=YES;
     NSAlert *alert=[NSAlert new];
-    alert.messageText=@"마지막 입력의 전달 여부를 확인할 수 없어요.";
-    alert.informativeText=@"Windows 문서에서 마지막으로 입력한 내용과 저장 상태를 확인해 주세요.";
-    [alert addButtonWithTitle:closing ? @"계속 열어 두기" : @"확인"];
-    if (closing) [alert addButtonWithTitle:@"그래도 맥 창 닫기"];
+    alert.messageText=PXL(@"마지막 입력의 전달 여부를 확인할 수 없어요.", @"Parallex couldn’t confirm that Windows received your last input.");
+    alert.informativeText=PXL(@"Windows 문서에서 마지막으로 입력한 내용과 저장 상태를 확인해 주세요.", @"Check your last edit and save status in the Windows document.");
+    [alert addButtonWithTitle:closing ? PXL(@"계속 열어 두기", @"Keep Open") : PXL(@"확인", @"OK")];
+    if (closing) [alert addButtonWithTitle:PXL(@"그래도 맥 창 닫기", @"Close Mac Window Anyway")];
     [alert beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse response){
         self.confirmationVisible=NO;
         self.waitingToClose=NO;
@@ -1117,10 +1197,10 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
     if (self.confirmationVisible || !self.window.isVisible) return;
     self.confirmationVisible=YES;
     NSAlert *alert=[NSAlert new];
-    alert.messageText=@"Windows 문서가 닫혔는지 확인할 수 없어요.";
-    alert.informativeText=@"연결을 기다리거나 맥 창만 닫을 수 있어요. Windows 문서 상태는 창 메뉴의 ‘Windows 화면 보기’에서 확인할 수 있어요.";
-    [alert addButtonWithTitle:@"계속 열어 두기"];
-    [alert addButtonWithTitle:@"맥 창만 닫기"];
+    alert.messageText=PXL(@"Windows 문서가 닫혔는지 확인할 수 없어요.", @"Parallex couldn’t confirm that the Windows document closed.");
+    alert.informativeText=PXL(@"연결을 기다리거나 맥 창만 닫을 수 있어요. Windows 문서 상태는 창 메뉴의 ‘Windows 화면 보기’에서 확인할 수 있어요.", @"Wait for the connection or close just the Mac window. To check the document in Windows, choose Window → Show Windows Desktop.");
+    [alert addButtonWithTitle:PXL(@"계속 열어 두기", @"Keep Open")];
+    [alert addButtonWithTitle:PXL(@"맥 창만 닫기", @"Close Mac Window Only")];
     [alert beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse response){
         self.confirmationVisible=NO; self.waitingToClose=NO;
         if (self.closeRequest) self.returnedCloseRequest=self.closeRequest;
@@ -1138,6 +1218,8 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
 - (void)windowWillClose:(NSNotification *)note {
     if (self.nativeDocumentWindow) [NSFileManager.defaultManager removeItemAtURL:[self child:@"native-shared.json"] error:nil];
     self.closing=YES;
+    [NSDistributedNotificationCenter.defaultCenter removeObserver:self];
+    [NSNotificationCenter.defaultCenter removeObserver:self name:NSCurrentLocaleDidChangeNotification object:nil];
     [self.childLauncher poll]; // A newly announced child can outlive the parent.
     [self.timer invalidate];
     [self.clipboardPreviewTimer invalidate];
@@ -1173,23 +1255,13 @@ int main(int argc,const char *argv[]) {
             return focusDocumentSession([NSFileManager.defaultManager stringWithFileSystemRepresentation:argv[2] length:strlen(argv[2])]);
         NSApplication *app = NSApplication.sharedApplication;
         [app setActivationPolicy:NSApplicationActivationPolicyRegular];
-        NSMenu *bar = [NSMenu new];
-        NSMenuItem *appItem = [NSMenuItem new]; [bar addItem:appItem];
-        NSMenu *appMenu = [NSMenu new]; appItem.submenu = appMenu;
-        [appMenu addItemWithTitle:@"Parallex 문서 닫기" action:@selector(performClose:) keyEquivalent:@"q"];
-        NSMenuItem *winItem = [NSMenuItem new]; [bar addItem:winItem];
-        NSMenu *winMenu = [[NSMenu alloc] initWithTitle:@"창"]; winItem.submenu=winMenu;
-        [winMenu addItemWithTitle:@"창 닫기" action:@selector(performClose:) keyEquivalent:@"w"];
-        [winMenu addItemWithTitle:@"최소화" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
-        [winMenu addItemWithTitle:@"Windows 화면 보기" action:@selector(showWindows:) keyEquivalent:@""];
-        app.mainMenu = bar;
         NSRect visible = NSScreen.mainScreen.visibleFrame;
         NSRect box = NSMakeRect(0,0,MIN(1080,visible.size.width*0.88),MIN(760,visible.size.height*0.86));
         NSWindow *win = [[NSWindow alloc] initWithContentRect:box styleMask:(NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskResizable|NSWindowStyleMaskMiniaturizable) backing:NSBackingStoreBuffered defer:NO];
         win.releasedWhenClosed = NO; win.minSize = NSMakeSize(320,220);
         DocumentView *view = [[DocumentView alloc] initWithFrame:box];
         view.session = [NSURL fileURLWithFileSystemRepresentation:argv[1] isDirectory:YES relativeToURL:nil];
-        view.documentName = argc>2 ? [NSString stringWithUTF8String:argv[2]] : @"Parallex 문서";
+        view.documentName = argc>2 ? [NSString stringWithUTF8String:argv[2]] : nil;
         NSDictionary *request=readJSON([view child:@"request.json"]);
         if (request[@"parentSession"]) {
             if (!childDocumentRequest(view.session,request[@"parentSession"]) ||
@@ -1199,21 +1271,11 @@ int main(int argc,const char *argv[]) {
         }
         win.contentView=view; win.initialFirstResponder=view; app.delegate=view;
         [view startWithRequest:request];
-        NSMenuItem *displayItem=[NSMenuItem new]; [bar addItem:displayItem];
-        NSMenu *menu=[[NSMenu alloc] initWithTitle:@"화면"]; displayItem.submenu=menu;
-        for (NSString *title in @[@"이 디스플레이에서 기본 배율", @"이 디스플레이에서 선명하게"]) {
-            NSMenuItem *mode=[menu addItemWithTitle:title action:@selector(chooseDisplayMode:) keyEquivalent:@""];
-            mode.target=view; mode.tag=menu.numberOfItems-1;
-        }
-        [menu addItemWithTitle:@"화면 및 입력 지연 정보" action:@selector(showDisplayInfo:) keyEquivalent:@""].target=view;
-        NSMenuItem *fileItem=[NSMenuItem new];
-        [bar insertItem:fileItem atIndex:1];
-        NSMenu *fileMenu=[[NSMenu alloc] initWithTitle:@"파일"];
-        fileItem.submenu=fileMenu;
-        [fileMenu addItemWithTitle:@"새 문서" action:@selector(newDocument:) keyEquivalent:@"n"].target=view;
-        if (documentShortcutKey(view.documentFamily))
-            [appMenu addItemWithTitle:[shortcutTitle(view.documentFamily) stringByAppendingString:@"…"]
-                         action:@selector(configureShortcuts:) keyEquivalent:@""].target=view;
+        [view setUpMenus];
+        [NSDistributedNotificationCenter.defaultCenter addObserver:view selector:@selector(languageChanged:)
+            name:@"local.parallex.office.languageChanged" object:nil suspensionBehavior:NSNotificationSuspensionBehaviorDeliverImmediately];
+        [NSNotificationCenter.defaultCenter addObserver:view selector:@selector(languageChanged:)
+            name:NSCurrentLocaleDidChangeNotification object:nil];
         NSRect restored=argc>3 ? NSRectFromString([NSString stringWithUTF8String:argv[3]]) : NSZeroRect;
         BOOL visibleFrame=NO;
         for (NSScreen *screen in NSScreen.screens)

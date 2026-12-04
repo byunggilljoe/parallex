@@ -1,0 +1,3 @@
+"CFBundleName" = "Parallex 문서";
+"NSAppleEventsUsageDescription" = "사용자가 Windows 화면 보기를 선택하면 해당 UTM 창을 표시합니다.";
+"NSLocalNetworkUsageDescription" = "같은 맥의 Windows 가상 머신과 문서 화면과 입력을 빠르게 주고받습니다.";

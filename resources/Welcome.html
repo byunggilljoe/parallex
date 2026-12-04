@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-  <title>Parallex 처음 사용자 안내</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'self' parallex-guide:; base-uri 'none'; form-action 'none'">
+  <title data-en="Parallex Getting Started">Parallex 처음 사용자 안내</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -101,6 +101,13 @@
       .step[aria-current="step"] .label { position: static; width: auto; height: auto; padding-right: 4px; clip-path: none; }
       .stage { padding: 20px; }
     }
+    .language-setting { display: grid; gap: 6px; margin: 25px 10px 0; color: var(--secondary); font-size: 12px; font-weight: 600; }
+    .language-setting select { width: fit-content; max-width: 100%; font: inherit; color: var(--ink); padding: 3px 5px; }
+    select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    @media (max-width: 570px) {
+      .language-setting { display: flex; align-items: center; gap: 8px; margin: 6px 3px 0; }
+      footer { flex-wrap: wrap; padding: 8px 12px; }
+    }
   </style>
 </head>
 <body>
@@ -108,89 +115,97 @@
   <aside class="sidebar">
     <div class="brand"><span class="mark" aria-hidden="true"></span>Parallex</div>
     <nav aria-labelledby="nav-title">
-      <h2 class="nav-title" id="nav-title">처음 사용자 안내</h2>
+      <h2 class="nav-title" id="nav-title" data-en="Getting Started">처음 사용자 안내</h2>
       <ol class="steps">
-        <li><button class="step" aria-controls="prepare" aria-current="step"><span class="number" aria-hidden="true">1</span><span class="label">설치 파일 준비</span></button></li>
-        <li><button class="step" aria-controls="vm"><span class="number" aria-hidden="true">2</span><span class="label">가상 머신 연결</span></button></li>
-        <li><button class="step" aria-controls="windows"><span class="number" aria-hidden="true">3</span><span class="label">Windows 설정</span></button></li>
-        <li><button class="step" aria-controls="office"><span class="number" aria-hidden="true">4</span><span class="label">오피스 앱 설치</span></button></li>
-        <li><button class="step" aria-controls="helpers"><span class="number" aria-hidden="true">5</span><span class="label">문서 도우미 설치</span></button></li>
-        <li><button class="step" aria-controls="document"><span class="number" aria-hidden="true">6</span><span class="label">첫 문서 열기</span></button></li>
+        <li><button class="step" aria-controls="prepare" aria-current="step"><span class="number" aria-hidden="true">1</span><span class="label" data-en="Get the installers">설치 파일 준비</span></button></li>
+        <li><button class="step" aria-controls="vm"><span class="number" aria-hidden="true">2</span><span class="label" data-en="Connect a VM">가상 머신 연결</span></button></li>
+        <li><button class="step" aria-controls="windows"><span class="number" aria-hidden="true">3</span><span class="label" data-en="Set up Windows">Windows 설정</span></button></li>
+        <li><button class="step" aria-controls="office"><span class="number" aria-hidden="true">4</span><span class="label" data-en="Install office apps">오피스 앱 설치</span></button></li>
+        <li><button class="step" aria-controls="helpers"><span class="number" aria-hidden="true">5</span><span class="label" data-en="Install helpers">문서 도우미 설치</span></button></li>
+        <li><button class="step" aria-controls="document"><span class="number" aria-hidden="true">6</span><span class="label" data-en="Open a document">첫 문서 열기</span></button></li>
       </ol>
     </nav>
+    <label class="language-setting" for="language"><span>언어 / Language</span>
+          <select id="language">
+            <option value="system" data-en="System default">시스템 기본값</option>
+            <option value="ko" lang="ko">한국어</option>
+            <option value="en" lang="en">English</option>
+          </select>
+        </label>
   </aside>
   <main>
     <div class="scroll">
       <div class="stage">
         <section id="prepare" aria-labelledby="prepare-title">
-          <h1 id="prepare-title" tabindex="-1">UTM과 Windows 준비하기</h1>
-          <p class="intro">Parallex는 Windows에서 실행되는 한글과 Office의 문서 창을 맥에 표시합니다. Apple Silicon 맥에 아래 두 가지를 준비하세요.</p>
+          <h1 id="prepare-title" tabindex="-1" data-en="Get UTM and Windows">UTM과 Windows 준비하기</h1>
+          <p class="intro" data-en="Parallex displays documents from Hancom Hangul and Microsoft Office for Windows in Mac windows. Start with these two downloads for your Apple Silicon Mac.">Parallex는 Windows에서 실행되는 한글과 Office의 문서 창을 맥에 표시합니다. Apple Silicon 맥에 아래 두 가지를 준비하세요.</p>
           <div class="resources">
             <div class="card with-icon">
               <span class="glyph terminal" aria-hidden="true"><span>›_</span></span>
-              <div><h2>UTM</h2><p>맥에서 Windows 가상 머신을 실행하는 앱입니다. 내려받은 UTM을 응용 프로그램 폴더에 설치하세요.</p>
-                <button class="action" data-action="utm-download">UTM 다운로드 페이지 <span class="external" aria-hidden="true">↗</span></button></div>
+              <div><h2>UTM</h2><p data-en="UTM runs the Windows virtual machine on your Mac. Download UTM and drag it to Applications.">맥에서 Windows 가상 머신을 실행하는 앱입니다. 내려받은 UTM을 응용 프로그램 폴더에 설치하세요.</p>
+                <button class="action" data-action="utm-download"><span data-en="Download UTM">UTM 다운로드 페이지</span> <span class="external" aria-hidden="true">↗</span></button></div>
             </div>
             <div class="card with-icon">
               <span class="glyph windows" aria-hidden="true"><span class="panes"><i></i><i></i><i></i><i></i></span></span>
-              <div><h2>Windows 11 Arm64 ISO</h2><p>새로 설치한다면 Microsoft 페이지에서 제품 언어를 선택하고 ISO 파일을 맥에 저장하세요. UTM에 이미 Windows가 있다면 다음 단계에서 연결하세요.</p>
-                <button class="action" data-action="windows-download">Microsoft 다운로드 페이지 <span class="external" aria-hidden="true">↗</span></button></div>
+              <div><h2>Windows 11 Arm64 ISO</h2><p data-en="For a new installation, choose your Windows language on the Microsoft download page and save the ISO to your Mac. If you already have Windows in UTM, connect it in the next step.">새로 설치한다면 Microsoft 페이지에서 제품 언어를 선택하고 ISO 파일을 맥에 저장하세요. UTM에 이미 Windows가 있다면 다음 단계에서 연결하세요.</p>
+                <button class="action" data-action="windows-download"><span data-en="Download from Microsoft">Microsoft 다운로드 페이지</span> <span class="external" aria-hidden="true">↗</span></button></div>
             </div>
           </div>
         </section>
         <section id="vm" aria-labelledby="vm-title" hidden>
-          <h1 id="vm-title" tabindex="-1">가상 머신 연결하기</h1>
-          <p class="intro">Parallex와 Windows는 맥의 공유 폴더를 통해 문서를 주고받습니다. 사용할 가상 머신을 선택하세요.</p>
+          <h1 id="vm-title" tabindex="-1" data-en="Connect your virtual machine">가상 머신 연결하기</h1>
+          <p class="intro" data-en="Parallex exchanges documents with Windows through a shared folder on your Mac. Choose the VM you want to use.">Parallex와 Windows는 맥의 공유 폴더를 통해 문서를 주고받습니다. 사용할 가상 머신을 선택하세요.</p>
           <div class="resources">
-            <div class="card"><h2>새로 설치할 때</h2><p>아래 버튼으로 ISO 파일을 선택하세요. 폴더 선택 창에서 맥의 ‘문서’ 안에 ‘Parallex 공유’ 같은 새 폴더를 만들어 선택한 뒤 가상 머신 이름을 입력하세요.</p><button class="action" data-action="create-vm">새 가상 머신 만들기</button></div>
-            <div class="card"><h2>기존 Windows가 있을 때</h2><p>UTM 가상 머신의 공유(Sharing) 설정에서 SPICE WebDAV를 선택하고 맥 폴더에 읽기·쓰기를 허용하세요. 아래에서 같은 가상 머신과 같은 폴더를 선택합니다.</p><button class="action" data-action="connect-vm">기존 가상 머신 연결</button></div>
+            <div class="card"><h2 data-en="Set up a new VM">새로 설치할 때</h2><p data-en="Choose the ISO file. In the folder picker, create a folder such as “Parallex Shared” inside Documents, select it, then enter a name for the VM.">아래 버튼으로 ISO 파일을 선택하세요. 폴더 선택 창에서 맥의 ‘문서’ 안에 ‘Parallex 공유’ 같은 새 폴더를 만들어 선택한 뒤 가상 머신 이름을 입력하세요.</p><button class="action" data-action="create-vm" data-en="Create a virtual machine">새 가상 머신 만들기</button></div>
+            <div class="card"><h2 data-en="Use an existing Windows VM">기존 Windows가 있을 때</h2><p data-en="In the VM’s Sharing settings in UTM, select SPICE WebDAV and allow read and write access to a Mac folder. Then select that VM and folder here.">UTM 가상 머신의 공유(Sharing) 설정에서 SPICE WebDAV를 선택하고 맥 폴더에 읽기·쓰기를 허용하세요. 아래에서 같은 가상 머신과 같은 폴더를 선택합니다.</p><button class="action" data-action="connect-vm" data-en="Connect an existing VM">기존 가상 머신 연결</button></div>
           </div>
         </section>
         <section id="windows" aria-labelledby="windows-title" hidden>
-          <h1 id="windows-title" tabindex="-1">Windows와 게스트 도구 설정하기</h1>
-          <p class="intro">Windows 화면에서 설치를 마친 뒤 UTM 게스트 도구를 설치하면 공유 폴더를 사용할 수 있습니다.</p>
+          <h1 id="windows-title" tabindex="-1" data-en="Set up Windows and guest tools">Windows와 게스트 도구 설정하기</h1>
+          <p class="intro" data-en="Finish installing Windows, then install UTM Guest Tools so Windows can access your shared folder.">Windows 화면에서 설치를 마친 뒤 UTM 게스트 도구를 설치하면 공유 폴더를 사용할 수 있습니다.</p>
           <ol class="instructions">
-            <li class="instruction"><div><h2>Windows 설치 및 로그인</h2><p>Windows 설치 안내를 따라 바탕 화면까지 이동하세요. 기존 가상 머신은 문서를 편집할 Windows 계정으로 로그인하세요.</p><button class="action" data-action="show-windows">Windows 화면 보기</button></div></li>
-            <li class="instruction"><div><h2>게스트 도구 설치 후 재시작</h2><p>도구 디스크를 연결하고 Windows 탐색기의 ‘내 PC’에서 해당 CD를 열어 설치 프로그램을 실행하세요. 설치를 마치면 Windows를 재시작하고 다시 로그인하세요.</p><button class="action" data-action="guest-tools">게스트 도구 디스크 연결</button></div></li>
+            <li class="instruction"><div><h2 data-en="Install Windows and sign in">Windows 설치 및 로그인</h2><p data-en="Follow Windows Setup until you reach the desktop. In an existing VM, sign in with the Windows account you’ll use to edit documents.">Windows 설치 안내를 따라 바탕 화면까지 이동하세요. 기존 가상 머신은 문서를 편집할 Windows 계정으로 로그인하세요.</p><button class="action" data-action="show-windows" data-en="Show Windows desktop">Windows 화면 보기</button></div></li>
+            <li class="instruction"><div><h2 data-en="Install guest tools and restart">게스트 도구 설치 후 재시작</h2><p data-en="Attach the tools disc, open its CD drive under This PC in File Explorer, and run the installer. Restart Windows and sign in again.">도구 디스크를 연결하고 Windows 탐색기의 ‘내 PC’에서 해당 CD를 열어 설치 프로그램을 실행하세요. 설치를 마치면 Windows를 재시작하고 다시 로그인하세요.</p><button class="action" data-action="guest-tools" data-en="Attach guest tools disc">게스트 도구 디스크 연결</button></div></li>
           </ol>
         </section>
         <section id="office" aria-labelledby="office-title" hidden>
-          <h1 id="office-title" tabindex="-1">문서를 편집할 앱 설치하기</h1>
-          <p class="intro">Windows 화면에서 사용할 앱을 설치하고 보유한 라이선스로 인증하세요. 설치한 앱을 한 번 열어 첫 실행 안내를 마쳐 주세요.</p>
+          <h1 id="office-title" tabindex="-1" data-en="Install your editing apps">문서를 편집할 앱 설치하기</h1>
+          <p class="intro" data-en="Install the apps you want to use in Windows and activate them with your licenses. Open each app once to complete its first-run setup.">Windows 화면에서 사용할 앱을 설치하고 보유한 라이선스로 인증하세요. 설치한 앱을 한 번 열어 첫 실행 안내를 마쳐 주세요.</p>
           <ul class="instructions">
-            <li class="instruction"><div><h2>한컴 한글</h2><p>HWP와 HWPX 문서를 편집하려면 Windows용 한컴오피스 한글을 설치하세요.</p></div></li>
-            <li class="instruction"><div><h2>Microsoft Office</h2><p>편집할 문서 형식에 맞춰 Windows용 Word, Excel 또는 PowerPoint를 설치하세요.</p></div></li>
+            <li class="instruction"><div><h2 data-en="Hancom Hangul">한컴 한글</h2><p data-en="Install Hancom Hangul for Windows to edit HWP and HWPX documents.">HWP와 HWPX 문서를 편집하려면 Windows용 한컴오피스 한글을 설치하세요.</p></div></li>
+            <li class="instruction"><div><h2>Microsoft Office</h2><p data-en="Install Word, Excel, or PowerPoint for Windows to edit the file types you need.">편집할 문서 형식에 맞춰 Windows용 Word, Excel 또는 PowerPoint를 설치하세요.</p></div></li>
           </ul>
-          <button class="action" data-action="show-windows">Windows 화면 보기</button>
+          <button class="action" data-action="show-windows" data-en="Show Windows desktop">Windows 화면 보기</button>
         </section>
         <section id="helpers" aria-labelledby="helpers-title" hidden>
-          <h1 id="helpers-title" tabindex="-1">문서 도우미 설치하기</h1>
-          <p class="intro">도우미가 맥에서 선택한 문서를 Windows 앱으로 열고, 편집한 내용을 맥 원본에 반영합니다.</p>
+          <h1 id="helpers-title" tabindex="-1" data-en="Install the document helpers">문서 도우미 설치하기</h1>
+          <p class="intro" data-en="The helpers open files from your Mac in Windows and sync your saved edits back to the originals.">도우미가 맥에서 선택한 문서를 Windows 앱으로 열고, 편집한 내용을 맥 원본에 반영합니다.</p>
           <ol class="instructions">
-            <li class="instruction"><div><h2>공유 폴더 확인</h2><p>Windows 탐색기에서 맥과 연결한 공유 폴더를 열어 보세요. 폴더가 보이지 않으면 Windows 설정 단계에서 게스트 도구 설치와 재시작을 확인하세요.</p></div></li>
-            <li class="instruction"><div><h2>로그인한 계정에 설치</h2><p>Windows에 로그인한 채 아래 버튼을 누르고 설치 결과를 확인하세요. 도우미는 이후 Windows에 로그인할 때 함께 시작됩니다.</p><button class="action" data-action="install-helpers">문서 도우미 설치 및 갱신</button></div></li>
+            <li class="instruction"><div><h2 data-en="Check your shared folder">공유 폴더 확인</h2><p data-en="Open the shared Mac folder in Windows File Explorer. If it’s missing, return to Set up Windows, install Guest Tools, and restart Windows.">Windows 탐색기에서 맥과 연결한 공유 폴더를 열어 보세요. 폴더가 보이지 않으면 Windows 설정 단계에서 게스트 도구 설치와 재시작을 확인하세요.</p></div></li>
+            <li class="instruction"><div><h2 data-en="Install for the signed-in account">로그인한 계정에 설치</h2><p data-en="Keep Windows signed in, run the installer below, and check the result. The helpers start automatically the next time you sign in.">Windows에 로그인한 채 아래 버튼을 누르고 설치 결과를 확인하세요. 도우미는 이후 Windows에 로그인할 때 함께 시작됩니다.</p><button class="action" data-action="install-helpers" data-en="Install or update helpers">문서 도우미 설치 및 갱신</button></div></li>
           </ol>
         </section>
         <section id="document" aria-labelledby="document-title" hidden>
-          <h1 id="document-title" tabindex="-1">첫 문서 열고 저장하기</h1>
-          <p class="intro">맥에 있는 문서 사본으로 열기와 저장을 확인해 보세요. 공유 폴더 밖의 파일도 선택할 수 있습니다.</p>
+          <h1 id="document-title" tabindex="-1" data-en="Open and save your first document">첫 문서 열고 저장하기</h1>
+          <p class="intro" data-en="Try opening and saving a copy of a document on your Mac. You can choose a file outside the shared folder.">맥에 있는 문서 사본으로 열기와 저장을 확인해 보세요. 공유 폴더 밖의 파일도 선택할 수 있습니다.</p>
           <ol class="instructions">
-            <li class="instruction"><div><h2>맥에서 사본 열기</h2><p>Finder에서 파일을 우클릭해 ‘다음으로 열기 → Parallex’를 선택하세요. 아래 버튼으로도 문서를 고를 수 있습니다.</p><button class="action" data-action="open-document">문서 선택하기</button></div></li>
-            <li class="instruction"><div><h2>한 줄 편집하고 ⌘S로 저장</h2><p>문서 창에서 내용을 바꾼 뒤 저장하세요. 제목 막대의 저장 상태를 확인하고 문서를 닫았다가 같은 맥 파일을 다시 열어 편집한 내용이 남아 있는지 확인하세요.</p></div></li>
+            <li class="instruction"><div><h2 data-en="Open a copy from your Mac">맥에서 사본 열기</h2><p data-en="In Finder, right-click a file and choose Open With → Parallex, or use the button below to choose a document.">Finder에서 파일을 우클릭해 ‘다음으로 열기 → Parallex’를 선택하세요. 아래 버튼으로도 문서를 고를 수 있습니다.</p><button class="action" data-action="open-document" data-en="Choose a document">문서 선택하기</button></div></li>
+            <li class="instruction"><div><h2 data-en="Edit a line and press ⌘S">한 줄 편집하고 ⌘S로 저장</h2><p data-en="Make an edit and save it. Check the save status in the title bar, close the document, and reopen the same Mac file to confirm your edit.">문서 창에서 내용을 바꾼 뒤 저장하세요. 제목 막대의 저장 상태를 확인하고 문서를 닫았다가 같은 맥 파일을 다시 열어 편집한 내용이 남아 있는지 확인하세요.</p></div></li>
           </ol>
-          <p class="reopen">이 안내는 Parallex 홈의 ‘처음 사용자 안내’에서 다시 열 수 있습니다.</p>
+          <p class="reopen" data-en="You can reopen this guide from Getting Started in Parallex Home.">이 안내는 Parallex 홈의 ‘처음 사용자 안내’에서 다시 열 수 있습니다.</p>
         </section>
         <p class="status" role="status" id="action-status"></p>
       </div>
     </div>
     <footer>
       <span id="progress" class="progress">1 / 6 단계</span>
-      <button class="back" id="previous" disabled>이전</button>
-      <button class="next" id="next">다음</button>
-      <button class="menu-link" id="menu" data-action="menu">Parallex 홈으로</button>
+      <button class="back" id="previous" disabled data-en="Back">이전</button>
+      <button class="next" id="next" data-en="Next">다음</button>
+      <button class="menu-link" id="menu" data-action="menu" data-en="Go to Home">Parallex 홈으로</button>
     </footer>
   </main>
 </div>
+<script src="PanelLanguage.js"></script>
 <script>
   'use strict';
   const steps = Array.from(document.querySelectorAll('.step'));
@@ -200,6 +215,14 @@
   const menu = document.getElementById('menu');
   const status = document.getElementById('action-status');
   let current = 0;
+
+  const t = panelLanguage.text;
+  function updateProgress() {
+    const number = current + 1;
+    document.getElementById('progress').textContent = t(number + ' / ' + steps.length + ' 단계', 'Step ' + number + ' of ' + steps.length);
+  }
+  updateProgress();
+  window.addEventListener('parallexlanguagechange', () => { updateProgress(); status.textContent = ''; });
 
   function showStep(index, focusHeading) {
     if (!Number.isInteger(index) || index < 0 || index >= steps.length) return;
@@ -212,7 +235,7 @@
     previous.disabled = index === 0;
     next.hidden = index === steps.length - 1;
     menu.className = next.hidden ? 'next' : 'menu-link';
-    document.getElementById('progress').textContent = (index + 1) + ' / ' + steps.length + ' 단계';
+    updateProgress();
     document.querySelector('.scroll').scrollTop = 0;
     status.textContent = '';
     if (focusHeading) panels[index].querySelector('h1').focus();
@@ -243,7 +266,7 @@
       try {
         window.webkit.messageHandlers.parallex.postMessage(action);
       } catch {
-        status.textContent = 'Parallex 앱에서 처음 사용자 안내를 열면 이 기능을 사용할 수 있습니다.';
+        status.textContent = t('Parallex 앱에서 처음 사용자 안내를 열면 이 기능을 사용할 수 있습니다.', 'Open Getting Started in Parallex to use this feature.');
       }
     });
   });

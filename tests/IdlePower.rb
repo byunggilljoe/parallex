@@ -78,7 +78,8 @@ class IdlePowerTest < Minitest::Test
     tick
     tick(60)
     first = requests.fetch(0)
-    assert_match(/도우미/, @power.status)
+    ParallexLanguage.stub(:current, 'ko') { assert_match(/도우미/, @power.status) }
+    ParallexLanguage.stub(:current, 'en') { assert_match(/document helpers/, @power.status) }
     tick(IdlePower::DRAIN_TIMEOUT)
     refute_equal first, requests.fetch(0)
     refute File.exist?(first)
@@ -96,7 +97,8 @@ class IdlePowerTest < Minitest::Test
     File.write(job, '{}')
     assert_equal :waiting, tick
     assert_equal 0, @power.pause_count
-    assert_match(/문서 저장/, @power.status)
+    ParallexLanguage.stub(:current, 'ko') { assert_match(/문서 저장/, @power.status) }
+    ParallexLanguage.stub(:current, 'en') { assert_match(/saving to your Mac/, @power.status) }
     assert_empty requests
     File.unlink(job)
     tick; tick(60); acknowledge

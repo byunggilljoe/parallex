@@ -1,3 +1,4 @@
+require_relative 'language'
 require 'json'
 require 'digest'
 require 'fileutils'
@@ -75,7 +76,7 @@ class SaveSync
 
   def self.check_folder(path)
     folder = File.dirname(path)
-    raise IOError, '맥 저장 폴더의 위치를 확인해 주세요.' unless File.directory?(folder) && File.realpath(folder) == folder
+    raise IOError, ParallexLanguage.t('맥 저장 폴더의 위치를 확인해 주세요.', 'Check the save folder on your Mac.') unless File.directory?(folder) && File.realpath(folder) == folder
   end
 
   def self.write_record(path, entry)
@@ -116,7 +117,7 @@ class SaveSync
       begin
         refresh_location(entry)
         entry.fetch('saveAs', {}).each_value { |state| refresh_location(state) }
-        raise IOError, '공유 폴더의 작업 파일을 찾을 수 없어요.' unless File.directory?(dir) && File.realpath(dir) == dir
+        raise IOError, ParallexLanguage.t('공유 폴더의 작업 파일을 찾을 수 없어요.', 'The working file is missing from the shared folder.') unless File.directory?(dir) && File.realpath(dir) == dir
         files = Dir.children(dir)
         entry.delete('syncError')
         begin
@@ -150,7 +151,7 @@ class SaveSync
       tmp.close
       FileUtils.copy_entry(source, tmp.path, true) if File.file?(source) && !File.symlink?(source)
       File.open(tmp.path, 'wb') { |out| IO.copy_stream(payload, out); out.fsync }
-      raise IOError, '전송한 파일의 내용을 다시 확인하고 있어요.' unless Digest::SHA256.file(tmp.path).hexdigest == digest
+      raise IOError, ParallexLanguage.t('전송한 파일의 내용을 다시 확인하고 있어요.', 'Verifying the transferred file again.') unless Digest::SHA256.file(tmp.path).hexdigest == digest
       return if source_path(entry) != source
       current = Digest::SHA256.file(source).hexdigest if File.file?(source) && !File.symlink?(source)
       conflict = nil
@@ -211,7 +212,7 @@ class SaveSync
       stat = File.lstat(target) if target && (File.exist?(target) || File.symlink?(target))
       FileUtils.copy_entry(target, tmp.path, true) if stat && stat.file?
       File.open(tmp.path, 'wb') { |out| IO.copy_stream(payload, out); out.fsync }
-      raise IOError, '전송한 파일의 내용을 다시 확인하고 있어요.' unless Digest::SHA256.file(tmp.path).hexdigest == digest
+      raise IOError, ParallexLanguage.t('전송한 파일의 내용을 다시 확인하고 있어요.', 'Verifying the transferred file again.') unless Digest::SHA256.file(tmp.path).hexdigest == digest
       return if target && source_path(state) != target
       current = Digest::SHA256.file(target).hexdigest if stat && stat.file?
       # The guest may publish a newer revision while recovering a previous first install.

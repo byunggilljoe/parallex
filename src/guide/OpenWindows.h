@@ -2,6 +2,7 @@
 #import <fcntl.h>
 #import <sys/stat.h>
 #import "../../viewer/ViewerArguments.h"
+#import "../Language.h"
 
 // The process is the lifetime of a document window, including when minimized.
 // Request folders outlive their viewers and cannot be used as the inventory.
@@ -62,12 +63,15 @@ static NSDictionary *documentListEntry(NSDictionary *viewer) {
                 NSData *bytes = readViewerMetadata(dir,"working-name",2048);
                 NSString *name = bytes ? [[NSString alloc] initWithData:bytes encoding:NSUTF8StringEncoding] : nil;
                 if (isDocumentTitle(name) && ![name isEqual:request[@"title"]]) title = name;
+                else if ([request[@"launchBlank"] isEqual:@YES] && [family isEqual:@"hwp"] &&
+                         [request[@"title"] isEqual:@"한글 새 문서"])
+                    title = PXL(@"한글 새 문서", @"New Hangul Document");
                 else if (!isDocumentTitle(title)) title = request[@"title"];
             }
             close(dir);
         }
     }
-    if (!isDocumentTitle(title)) title = @"문서";
+    if (!isDocumentTitle(title)) title = PXL(@"문서", @"Document");
     if (![@[@"hwp",@"word",@"excel",@"powerpoint"] containsObject:family ?: @""]) {
         NSDictionary *formats = @{@"hwp":@"hwp",@"hwpx":@"hwp",@"doc":@"word",@"docx":@"word",
                                   @"xls":@"excel",@"xlsx":@"excel",@"ppt":@"powerpoint",@"pptx":@"powerpoint"};

@@ -1,4 +1,5 @@
 // Per-app shortcuts map the hardware letter on a Mac keyboard to one Windows chord.
+#import "../src/Language.h"
 #import <Cocoa/Cocoa.h>
 
 static NSString *documentShortcutKey(NSString *family) {
@@ -6,8 +7,8 @@ static NSString *documentShortcutKey(NSString *family) {
                       @"excel":@"ExcelShortcutMappings",@"powerpoint":@"PowerPointShortcutMappings"}[family] : nil;
 }
 static NSString *shortcutTitle(NSString *family) {
-    NSString *appName=@{@"hwp":@"한글",@"word":@"Word",@"excel":@"Excel",@"powerpoint":@"PowerPoint"}[family];
-    return [NSString stringWithFormat:@"%@ 단축키 설정",appName];
+    NSString *appName=@{@"hwp":PXL(@"한글", @"Hangul"),@"word":@"Word",@"excel":@"Excel",@"powerpoint":@"PowerPoint"}[family];
+    return [NSString stringWithFormat:PXL(@"%@ 단축키 설정", @"%@ Keyboard Shortcuts"),appName];
 }
 
 static NSString *hwpMacChord(NSInteger vk,NSEventModifierFlags flags) {
@@ -50,14 +51,14 @@ static void editDocumentShortcuts(NSWindow *window,NSString *family) {
         [lines addObject:[NSString stringWithFormat:@"%@ = %@",key,current[key]]];
     NSAlert *alert=[NSAlert new];
     alert.messageText=shortcutTitle(family);
-    alert.informativeText=@"한 줄에 Cmd+J = F7처럼 입력하세요. 맥에서는 Cmd와 영문 글쇠에 Option·Shift를 더할 수 있고, Windows에서는 Ctrl·Alt·Shift와 영문 글쇠 또는 F1~F12를 조합할 수 있어요. 줄을 지우면 기본 동작으로 돌아갑니다.";
+    alert.informativeText=PXL(@"한 줄에 Cmd+J = F7처럼 입력하세요. 맥에서는 Cmd와 영문 글쇠에 Option·Shift를 더할 수 있고, Windows에서는 Ctrl·Alt·Shift와 영문 글쇠 또는 F1~F12를 조합할 수 있어요. 줄을 지우면 기본 동작으로 돌아갑니다.", @"Enter one shortcut per line, such as Cmd+J = F7. On the Mac side, use Cmd and a letter, with optional Option or Shift. On the Windows side, use a letter or F1–F12, with optional Ctrl, Alt or Shift. Remove a line to restore its default shortcut.");
     NSScrollView *scroll=[[NSScrollView alloc] initWithFrame:NSMakeRect(0,0,360,105)];
     scroll.hasVerticalScroller=YES; scroll.borderType=NSBezelBorder;
     NSTextView *editor=[[NSTextView alloc] initWithFrame:scroll.contentView.bounds];
     editor.richText=NO; editor.automaticQuoteSubstitutionEnabled=NO; editor.automaticSpellingCorrectionEnabled=NO;
     editor.font=[NSFont monospacedSystemFontOfSize:13 weight:NSFontWeightRegular];
     editor.string=[lines componentsJoinedByString:@"\n"]; scroll.documentView=editor; alert.accessoryView=scroll;
-    [alert addButtonWithTitle:@"적용"]; [alert addButtonWithTitle:@"취소"];
+    [alert addButtonWithTitle:PXL(@"적용", @"Apply")]; [alert addButtonWithTitle:PXL(@"취소", @"Cancel")];
     [alert.window setInitialFirstResponder:editor];
     // Re-display invalid input so the user can correct the same text.
     while ([alert runModal]==NSAlertFirstButtonReturn) {
@@ -74,7 +75,7 @@ static void editDocumentShortcuts(NSWindow *window,NSString *family) {
             next[key]=guest;
         }
         if (valid) { [prefs setObject:next forKey:settingsKey]; break; }
-        alert.informativeText=[NSString stringWithFormat:@"%lu번째 줄을 확인하세요. 예시는 Cmd+J = F7 또는 Cmd+Shift+B = Ctrl+Alt+B입니다. Cmd+N 및 Cmd+Q/W/H/M은 맥 창에 사용됩니다.",(unsigned long)i];
+        alert.informativeText=[NSString stringWithFormat:PXL(@"%lu번째 줄을 확인하세요. 예시는 Cmd+J = F7 또는 Cmd+Shift+B = Ctrl+Alt+B입니다. Cmd+N 및 Cmd+Q/W/H/M은 맥 창에 사용됩니다.", @"Check line %lu. Examples include Cmd+J = F7 and Cmd+Shift+B = Ctrl+Alt+B. Cmd+N, Cmd+Q, Cmd+W, Cmd+H and Cmd+M are reserved for the Mac window."),(unsigned long)i];
     }
     [window makeKeyAndOrderFront:nil];
 }

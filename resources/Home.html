@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-  <title>Parallex 홈</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'self' parallex-home:; base-uri 'none'; form-action 'none'">
+  <title data-en="Parallex Home">Parallex 홈</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -163,93 +163,103 @@
       .product { column-gap: 5px; padding: 11px 7px; }
       .task { padding: 13px; }
     }
+    .language-setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; padding: 12px 15px; border: 1px solid var(--edge); border-radius: 10px; background: var(--card); font-size: 14px; font-weight: 600; }
+    .language-setting select { font: inherit; font-weight: 500; padding: 3px 5px; max-width: 55%; }
+    select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   </style>
 </head>
 <body>
 <div class="shell">
   <aside class="sidebar">
     <div class="brand"><span class="mark" aria-hidden="true"></span>Parallex</div>
-    <div class="destinations" role="tablist" aria-label="앱 메뉴" aria-orientation="vertical">
-      <button class="nav-item" role="tab" id="tab-documents" aria-selected="true" aria-controls="documents"><span class="nav-icon document" aria-hidden="true"></span>문서</button>
+    <div class="destinations" role="tablist" aria-label="앱 메뉴" data-en-aria-label="App menu" aria-orientation="vertical">
+      <button class="nav-item" role="tab" id="tab-documents" aria-selected="true" aria-controls="documents"><span class="nav-icon document" aria-hidden="true"></span><span data-en="Documents">문서</span></button>
       <button class="nav-item" role="tab" id="tab-windows" aria-selected="false" aria-controls="windows" tabindex="-1"><span class="nav-icon windows-icon" aria-hidden="true"></span>Windows</button>
-      <button class="nav-item" role="tab" id="tab-settings" aria-selected="false" aria-controls="settings" tabindex="-1"><span class="nav-icon settings-icon" aria-hidden="true"></span>설정 및 도구</button>
+      <button class="nav-item" role="tab" id="tab-settings" aria-selected="false" aria-controls="settings" tabindex="-1"><span class="nav-icon settings-icon" aria-hidden="true"></span><span data-en="Settings &amp; Tools">설정 및 도구</span></button>
     </div>
-    <div class="guide-wrap"><button class="guide" data-action="guide"><span class="question-icon" aria-hidden="true">?</span>처음 사용자 안내</button></div>
+    <div class="guide-wrap"><button class="guide" data-action="guide"><span class="question-icon" aria-hidden="true">?</span><span data-en="Getting Started">처음 사용자 안내</span></button></div>
   </aside>
   <main>
     <div class="content">
       <section role="tabpanel" id="documents" aria-labelledby="tab-documents">
-        <h1>문서</h1>
+        <h1 data-en="Documents">문서</h1>
         <section class="open-windows" aria-labelledby="open-windows-title">
-          <div class="window-heading"><h2 id="open-windows-title">열린 창</h2><span class="window-count" id="window-count"></span></div>
-          <p class="window-status" id="window-status" role="status">열린 문서 창을 확인하는 중…</p>
+          <div class="window-heading"><h2 id="open-windows-title" data-en="Open windows">열린 창</h2><span class="window-count" id="window-count"></span></div>
+          <p class="window-status" id="window-status" role="status" data-en="Checking for open windows…">열린 문서 창을 확인하는 중…</p>
           <ul class="window-list" id="window-list" aria-labelledby="open-windows-title" hidden></ul>
           <template id="window-row"><li><button type="button" class="window-button"><span class="window-symbol" aria-hidden="true"></span><span class="window-title"></span><span class="window-family"></span><i class="chevron" aria-hidden="true"></i></button></li></template>
         </section>
         <button class="hero" data-action="open-document" aria-keyshortcuts="Meta+O">
           <span class="hero-copy">
-            <span class="hero-title">문서 열기 <i class="chevron" aria-hidden="true"></i></span>
-            <span class="hero-sub">맥에 있는 한글이나 Office 파일을 선택하세요.</span>
+            <span class="hero-title"><span data-en="Open a document">문서 열기</span> <i class="chevron" aria-hidden="true"></i></span>
+            <span class="hero-sub" data-en="Choose a Hancom Hangul or Office file on your Mac.">맥에 있는 한글이나 Office 파일을 선택하세요.</span>
             <kbd aria-hidden="true">⌘ O</kbd>
           </span>
           <span class="folder-scene" aria-hidden="true"><i class="folder-back"></i><i class="paper"></i><i class="paper front"></i><i class="folder-front"></i></span>
         </button>
         <section class="section" aria-labelledby="new-title">
-          <h2 id="new-title">새로 만들기</h2>
+          <h2 id="new-title" data-en="Create new">새로 만들기</h2>
           <div class="product-grid">
-            <button class="product hwp" data-action="new-hwp"><span class="file" aria-hidden="true"><i class="sheet"></i><b>한</b></span><i class="plus" aria-hidden="true"></i><strong class="product-name">한글</strong><span class="product-kind">새 문서</span></button>
-            <button class="product word" data-action="new-word"><span class="file" aria-hidden="true"><i class="sheet"></i><b>W</b></span><i class="plus" aria-hidden="true"></i><strong class="product-name">Word</strong><span class="product-kind">새 문서</span></button>
-            <button class="product excel" data-action="new-excel"><span class="file" aria-hidden="true"><i class="sheet"></i><b>X</b></span><i class="plus" aria-hidden="true"></i><strong class="product-name">Excel</strong><span class="product-kind">새 통합 문서</span></button>
-            <button class="product powerpoint" data-action="new-powerpoint"><span class="file" aria-hidden="true"><i class="sheet"></i><b>P</b></span><i class="plus" aria-hidden="true"></i><strong class="product-name">PowerPoint</strong><span class="product-kind">새 프레젠테이션</span></button>
+            <button class="product hwp" data-action="new-hwp"><span class="file" aria-hidden="true"><i class="sheet"></i><b>한</b></span><i class="plus" aria-hidden="true"></i><strong class="product-name" data-en="Hangul">한글</strong><span class="product-kind" data-en="New document">새 문서</span></button>
+            <button class="product word" data-action="new-word"><span class="file" aria-hidden="true"><i class="sheet"></i><b>W</b></span><i class="plus" aria-hidden="true"></i><strong class="product-name">Word</strong><span class="product-kind" data-en="New document">새 문서</span></button>
+            <button class="product excel" data-action="new-excel"><span class="file" aria-hidden="true"><i class="sheet"></i><b>X</b></span><i class="plus" aria-hidden="true"></i><strong class="product-name">Excel</strong><span class="product-kind" data-en="New workbook">새 통합 문서</span></button>
+            <button class="product powerpoint" data-action="new-powerpoint"><span class="file" aria-hidden="true"><i class="sheet"></i><b>P</b></span><i class="plus" aria-hidden="true"></i><strong class="product-name">PowerPoint</strong><span class="product-kind" data-en="New presentation">새 프레젠테이션</span></button>
           </div>
         </section>
       </section>
       <section role="tabpanel" id="windows" aria-labelledby="tab-windows" hidden>
         <h1>Windows</h1>
         <div class="task-grid">
-          <button class="task" data-action="start-windows"><i class="task-icon play" aria-hidden="true"></i><strong>Windows 시작</strong><small>연결한 가상 머신을 켭니다.</small></button>
-          <button class="task" data-action="show-windows"><i class="task-icon monitor" aria-hidden="true"></i><strong>Windows 화면 보기</strong><small>UTM에서 Windows 화면을 엽니다.</small></button>
+          <button class="task" data-action="start-windows"><i class="task-icon play" aria-hidden="true"></i><strong data-en="Start Windows">Windows 시작</strong><small data-en="Start the connected virtual machine.">연결한 가상 머신을 켭니다.</small></button>
+          <button class="task" data-action="show-windows"><i class="task-icon monitor" aria-hidden="true"></i><strong data-en="Show Windows desktop">Windows 화면 보기</strong><small data-en="Open the Windows desktop in UTM.">UTM에서 Windows 화면을 엽니다.</small></button>
         </div>
         <section class="section" aria-labelledby="power-title">
-          <h2 id="power-title">배터리</h2>
+          <h2 id="power-title" data-en="Battery">배터리</h2>
           <div class="power-setting">
-            <div><strong id="auto-pause-title">Windows 자동 일시 정지</strong><p id="auto-pause-description">마지막 Parallex 문서 창을 닫고 1분이 지나면 Windows를 일시 정지합니다. 문서를 다시 열면 작업을 이어갑니다.</p></div>
-            <span class="power-status" id="power-status" role="status">확인 중…</span>
+            <div><strong id="auto-pause-title" data-en="Automatically pause Windows">Windows 자동 일시 정지</strong><p id="auto-pause-description" data-en="Pause Windows one minute after the last Parallex document window closes and saving finishes. Opening a document resumes Windows.">마지막 Parallex 문서 창을 닫고 1분이 지나면 Windows를 일시 정지합니다. 문서를 다시 열면 작업을 이어갑니다.</p></div>
+            <span class="power-status" id="power-status" role="status" data-en="Checking…">확인 중…</span>
             <button type="button" class="power-switch" id="auto-pause" role="switch" aria-checked="false" aria-labelledby="auto-pause-title" aria-describedby="auto-pause-description" hidden></button>
           </div>
         </section>
         <section class="section" aria-labelledby="vm-title">
-          <h2 id="vm-title">가상 머신 관리</h2>
+          <h2 id="vm-title" data-en="Virtual machine">가상 머신 관리</h2>
           <div class="rows">
-            <button class="row" data-action="vm-status"><span>VM 상태 확인</span><i class="chevron" aria-hidden="true"></i></button>
-            <button class="row" data-action="snapshots"><span>복구 지점<small>현재 상태를 저장하거나 이전 지점으로 복원합니다.</small></span><i class="chevron" aria-hidden="true"></i></button>
-            <button class="row" data-action="shutdown-windows"><span>Windows 종료 요청</span><i class="chevron" aria-hidden="true"></i></button>
+            <button class="row" data-action="vm-status"><span data-en="Check VM status">VM 상태 확인</span><i class="chevron" aria-hidden="true"></i></button>
+            <button class="row" data-action="snapshots"><span><span data-en="Restore points">복구 지점</span><small data-en="Save the current VM state or restore an earlier one.">현재 상태를 저장하거나 이전 지점으로 복원합니다.</small></span><i class="chevron" aria-hidden="true"></i></button>
+            <button class="row" data-action="shutdown-windows"><span data-en="Shut down Windows">Windows 종료 요청</span><i class="chevron" aria-hidden="true"></i></button>
           </div>
         </section>
       </section>
       <section class="settings" role="tabpanel" id="settings" aria-labelledby="tab-settings" hidden>
-        <h1>설정 및 도구</h1>
+        <h1 data-en="Settings &amp; Tools">설정 및 도구</h1>
+        <label class="language-setting" for="language"><span>언어 / Language</span>
+          <select id="language">
+            <option value="system" data-en="System default">시스템 기본값</option>
+            <option value="ko" lang="ko">한국어</option>
+            <option value="en" lang="en">English</option>
+          </select>
+        </label>
         <section class="section" aria-labelledby="share-title">
-          <h2 id="share-title">문서와 공유</h2>
+          <h2 id="share-title" data-en="Documents and sharing">문서와 공유</h2>
           <div class="rows">
-            <button class="row" data-action="connect-vm"><span>VM 및 공유 폴더 연결</span><i class="chevron" aria-hidden="true"></i></button>
-            <button class="row" data-action="large-files"><span>대용량 파일 전송 방식<small>50 MB를 넘는 문서를 열고 저장하는 방식을 선택합니다.</small></span><i class="chevron" aria-hidden="true"></i></button>
-            <button class="row" data-action="install-helpers"><span>Dock·Spotlight용 앱 설치<small>맥에서 한글과 Office의 새 문서를 바로 만듭니다.</small></span><i class="chevron" aria-hidden="true"></i></button>
+            <button class="row" data-action="connect-vm"><span data-en="Connect a VM and shared folder">VM 및 공유 폴더 연결</span><i class="chevron" aria-hidden="true"></i></button>
+            <button class="row" data-action="large-files"><span><span data-en="Large file transfers">대용량 파일 전송 방식</span><small data-en="Choose how to open and save documents larger than 50 MB.">50 MB를 넘는 문서를 열고 저장하는 방식을 선택합니다.</small></span><i class="chevron" aria-hidden="true"></i></button>
+            <button class="row" data-action="install-helpers"><span><span data-en="Install Dock and Spotlight launchers">Dock·Spotlight용 앱 설치</span><small data-en="Create Hangul and Office documents directly from your Mac.">맥에서 한글과 Office의 새 문서를 바로 만듭니다.</small></span><i class="chevron" aria-hidden="true"></i></button>
           </div>
         </section>
         <section class="section" aria-labelledby="print-title">
-          <h2 id="print-title">프린터</h2>
+          <h2 id="print-title" data-en="Printers">프린터</h2>
           <div class="rows">
-            <button class="row" data-action="printer"><span>프린터 연결</span><i class="chevron" aria-hidden="true"></i></button>
-            <button class="row" data-action="default-printer"><span>맥 기본 프린터를 Windows 기본으로 설정</span><i class="chevron" aria-hidden="true"></i></button>
+            <button class="row" data-action="printer"><span data-en="Connect a printer">프린터 연결</span><i class="chevron" aria-hidden="true"></i></button>
+            <button class="row" data-action="default-printer"><span data-en="Use your Mac’s default printer in Windows">맥 기본 프린터를 Windows 기본으로 설정</span><i class="chevron" aria-hidden="true"></i></button>
           </div>
         </section>
         <section class="section" aria-labelledby="setup-title">
-          <h2 id="setup-title">설치 및 도움말</h2>
+          <h2 id="setup-title" data-en="Setup and help">설치 및 도움말</h2>
           <div class="rows">
-            <button class="row" data-action="setup"><span>Windows 설치 도우미</span><i class="chevron" aria-hidden="true"></i></button>
-            <button class="row" data-action="helper-files"><span>Windows 도우미 파일 보기<small>Finder에서 도우미 파일이 들어 있는 폴더를 엽니다.</small></span><i class="chevron" aria-hidden="true"></i></button>
-            <button class="row" data-action="install-guide"><span>설치 안내<small>텍스트 편집기에서 전체 설치 문서를 엽니다.</small></span><i class="chevron" aria-hidden="true"></i></button>
+            <button class="row" data-action="setup"><span data-en="Windows setup assistant">Windows 설치 도우미</span><i class="chevron" aria-hidden="true"></i></button>
+            <button class="row" data-action="helper-files"><span><span data-en="Show Windows helper files">Windows 도우미 파일 보기</span><small data-en="Open the folder containing the helpers in Finder.">Finder에서 도우미 파일이 들어 있는 폴더를 엽니다.</small></span><i class="chevron" aria-hidden="true"></i></button>
+            <button class="row" data-action="install-guide"><span><span data-en="Installation guide">설치 안내</span><small data-en="Open the full installation guide in TextEdit.">텍스트 편집기에서 전체 설치 문서를 엽니다.</small></span><i class="chevron" aria-hidden="true"></i></button>
           </div>
         </section>
       </section>
@@ -257,6 +267,7 @@
     </div>
   </main>
 </div>
+<script src="PanelLanguage.js"></script>
 <script>
   'use strict';
   const main = document.querySelector('main');
@@ -270,6 +281,8 @@
   const windowTemplate = document.getElementById('window-row');
   const powerSwitch = document.getElementById('auto-pause');
   const powerStatus = document.getElementById('power-status');
+  const t = panelLanguage.text;
+  let lastWindows, lastPower;
   const families = new Map([['hwp', ['한글', '한']], ['word', ['Word', 'W']], ['excel', ['Excel', 'X']], ['powerpoint', ['PowerPoint', 'P']]]);
   let actionsBusy = false;
 
@@ -308,19 +321,21 @@
     actions.forEach(button => { button.disabled = busy; });
     windowList.querySelectorAll('button').forEach(button => { button.disabled = busy; });
     powerSwitch.disabled = busy;
+    document.getElementById('language').disabled = busy;
   };
 
   function sendAction(action) {
     try {
       window.webkit.messageHandlers.parallex.postMessage(action);
     } catch {
-      feedback.textContent = '이 기능을 사용하려면 Parallex 앱에서 홈을 열어 주세요.';
+      feedback.textContent = t('이 기능을 사용하려면 Parallex 앱에서 홈을 열어 주세요.', 'Open Parallex Home in the app to use this feature.');
       feedback.scrollIntoView({ block: 'nearest' });
     }
   }
   actions.forEach(button => button.addEventListener('click', () => sendAction(button.dataset.action)));
 
   window.updateOpenWindows = function (windows) {
+    lastWindows = windows;
     const entries = Array.isArray(windows) ? windows : [];
     const existing = new Map(Array.from(windowList.children, row => [row.dataset.id, row]));
     const focused = windowList.contains(document.activeElement) ? document.activeElement : null;
@@ -335,10 +350,11 @@
       }
       existing.delete(item.id);
       const button = row.querySelector('button');
-      const [app, symbol] = families.get(item.family) || ['문서', '▤'];
+      const [name, symbol] = families.get(item.family) || [t('문서', 'Document'), '▤'];
+      const app = item.family === 'hwp' ? t(name, 'Hangul') : name;
       const duplicateKey = key(item), number = (seen.get(duplicateKey) || 0) + 1;
       seen.set(duplicateKey, number);
-      const label = totals.get(duplicateKey) > 1 ? app + ' · 창 ' + number : app;
+      const label = totals.get(duplicateKey) > 1 ? app + t(' · 창 ', ' · Window ') + number : app;
       const icon = row.querySelector('.window-symbol');
       icon.className = 'window-symbol' + (families.has(item.family) ? ' ' + item.family : '');
       icon.textContent = symbol;
@@ -350,9 +366,9 @@
     });
     for (const row of existing.values()) row.remove();
     windowList.hidden = !entries.length;
-    windowCount.textContent = entries.length ? entries.length + '개' : '';
+    windowCount.textContent = entries.length ? entries.length + t('개', entries.length === 1 ? ' window' : ' windows') : '';
     windowStatus.hidden = !!entries.length;
-    if (!entries.length) windowStatus.textContent = Array.isArray(windows) ? '열린 문서 창이 없습니다.' : '열린 창 목록을 가져올 수 없습니다.';
+    if (!entries.length) windowStatus.textContent = Array.isArray(windows) ? t('열린 문서 창이 없습니다.', 'No open document windows.') : t('열린 창 목록을 가져올 수 없습니다.', 'The list of open windows is unavailable.');
     if (focused && focused !== document.activeElement) {
       const next = focused.isConnected ? focused : windowList.querySelector('button') || document.querySelector('[data-action="open-document"]');
       next.focus({preventScroll: true});
@@ -364,12 +380,18 @@
   });
 
   window.updateAutoPause = function (enabled) {
+    lastPower = enabled;
     const known = typeof enabled === 'boolean';
     powerSwitch.hidden = !known;
     powerStatus.hidden = known;
     if (known) powerSwitch.setAttribute('aria-checked', String(enabled));
-    else powerStatus.textContent = '설정 확인 불가';
+    else powerStatus.textContent = t('설정 확인 불가', 'Setting unavailable');
   };
+  window.addEventListener('parallexlanguagechange', () => {
+    if (lastWindows !== undefined) window.updateOpenWindows(lastWindows);
+    if (lastPower !== undefined) window.updateAutoPause(lastPower);
+    feedback.textContent = '';
+  });
   powerSwitch.addEventListener('click', () => {
     if (!powerSwitch.hidden) sendAction(powerSwitch.getAttribute('aria-checked') === 'true' ? 'auto-pause-off' : 'auto-pause-on');
   });

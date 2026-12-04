@@ -1,5 +1,7 @@
 // The edit registry is private to the Mac. Paths displayed or revealed in
 // Finder come from that registry, never from a guest frame.
+#import "../src/Language.h"
+
 @interface SaveStatus : NSObject
 @property(strong) NSURL *record;
 @property(strong) NSButton *button;
@@ -23,10 +25,10 @@
     if (![NSFileManager.defaultManager fileExistsAtPath:record.path]) return nil;
     if ((self=[super init])) {
         self.record=record;
-        self.button=[NSButton buttonWithTitle:@"맥 저장 위치" target:self action:@selector(showResult:)];
+        self.button=[NSButton buttonWithTitle:PXL(@"맥 저장 위치", @"Mac Save Location") target:self action:@selector(showResult:)];
         self.button.bezelStyle=NSBezelStyleInline;
         self.button.font=[NSFont systemFontOfSize:NSFont.smallSystemFontSize];
-        [self.button setFrameSize:NSMakeSize(108,24)];
+        [self.button setFrameSize:NSMakeSize(134,24)];
         NSTitlebarAccessoryViewController *control=[NSTitlebarAccessoryViewController new];
         control.layoutAttribute=NSLayoutAttributeRight;
         control.view=self.button;
@@ -39,7 +41,7 @@
     if (now<self.nextRead) return;
     self.nextRead=now+1;
     NSDictionary *entry=readJSON(self.record);
-    if (!entry) { self.button.title=@"저장 기록 확인 중"; return; }
+    if (!entry) { self.button.title=PXL(@"저장 기록 확인 중", @"Reading Save Status"); return; }
     NSString *stage=entry[@"stage"];
     NSDictionary *state=entry;
     if (name.length && [stage isKindOfClass:NSString.class] &&
@@ -57,17 +59,31 @@
     NSString *revision=result[@"revision"];
     if (revision && ![revision isEqual:self.revision]) self.saveRequested=0;
     self.revision=revision;
-    if (error.length) self.button.title=@"맥 저장 오류";
-    else if ([kind isEqual:@"conflict"]) self.button.title=@"별도 사본 보존";
+    if (error.length) self.button.title=PXL(@"맥 저장 오류", @"Mac Save Error");
+    else if ([kind isEqual:@"conflict"]) self.button.title=PXL(@"별도 사본 보존", @"Saved a Separate Copy");
     else if (!state || [kind isEqual:@"pending"] || (self.saveRequested && now-self.saveRequested<10))
-        self.button.title=@"맥 저장 확인 중";
-    else if (!state[@"applied"]) self.button.title=@"맥 원본 연결됨";
-    else self.button.title=@"최근 맥 반영 완료";
+        self.button.title=PXL(@"맥 저장 확인 중", @"Checking Save");
+    else if (!state[@"applied"]) self.button.title=PXL(@"맥 원본 연결됨", @"Mac Original Linked");
+    else self.button.title=PXL(@"최근 맥 반영 완료", @"Saved to Mac");
+    // Save records survive app restarts and can contain a helper's previous language.
     self.detail=error ?: @"";
+    if (error.length) {
+        NSArray *messages = @[
+            @[@"맥 저장 폴더의 위치를 확인해 주세요.", @"Check the save folder on your Mac."],
+            @[@"공유 폴더의 작업 파일을 찾을 수 없어요.", @"The working file is missing from the shared folder."],
+            @[@"전송한 파일의 내용을 다시 확인하고 있어요.", @"Verifying the transferred file again."]
+        ];
+        for (NSArray *pair in messages) {
+            if ([pair containsObject:error]) { self.detail=PXL(pair[0], pair[1]); break; }
+        }
+    }
     if (!error.length && result[@"time"] && ([kind isEqual:@"saved"] || [kind isEqual:@"conflict"])) {
-        NSString *when=[NSDateFormatter localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:[result[@"time"] doubleValue]]
-            dateStyle:NSDateFormatterShortStyle timeStyle:NSDateFormatterMediumStyle];
-        self.detail=[@"마지막 맥 반영  " stringByAppendingString:when];
+        NSDateFormatter *formatter=[NSDateFormatter new];
+        formatter.locale=[NSLocale localeWithLocaleIdentifier:PXLanguage()];
+        formatter.dateStyle=NSDateFormatterShortStyle;
+        formatter.timeStyle=NSDateFormatterMediumStyle;
+        NSString *when=[formatter stringFromDate:[NSDate dateWithTimeIntervalSince1970:[result[@"time"] doubleValue]]];
+        self.detail=[PXL(@"마지막 맥 반영  ", @"Last saved to Mac  ") stringByAppendingString:when];
     }
     self.button.toolTip=self.path ?: self.original;
     self.button.accessibilityLabel=self.button.title;
@@ -90,14 +106,14 @@
     NSString *summary=self.detail.length ? self.detail : self.button.title;
     NSMenuItem *label=[menu addItemWithTitle:summary action:NULL keyEquivalent:@""];
     label.enabled=NO;
-    [self addPath:self.path label:@"저장 위치를 Finder에서 보기" menu:menu];
+    [self addPath:self.path label:PXL(@"저장 위치를 Finder에서 보기", @"Show Save Location in Finder") menu:menu];
     if (self.otherPath && ![self.otherPath isEqual:self.path] && ![self.otherPath isEqual:self.original]) {
         [menu addItem:NSMenuItem.separatorItem];
-        [self addPath:self.otherPath label:@"맥에서 보존한 파일 보기" menu:menu];
+        [self addPath:self.otherPath label:PXL(@"맥에서 보존한 파일 보기", @"Show Preserved Copy in Finder") menu:menu];
     }
     if (self.original && ![self.original isEqual:self.path]) {
         [menu addItem:NSMenuItem.separatorItem];
-        [self addPath:self.original label:@"원본을 Finder에서 보기" menu:menu];
+        [self addPath:self.original label:PXL(@"원본을 Finder에서 보기", @"Show Original in Finder") menu:menu];
     }
     [menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(0,NSMinY(self.button.bounds)) inView:self.button];
 }

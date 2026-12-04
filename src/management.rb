@@ -45,13 +45,19 @@ class Management < Bridge
   def large_file_limit
     value = guest(<<~'PS')
       $service = Get-Service WebClient -ErrorAction SilentlyContinue
-      if (!$service) { throw 'Windows에서 WebClient 서비스를 찾을 수 없어요.' }
+      if (!$service) { 'service-missing'; return }
       $key = Get-Item -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\WebClient\Parameters'
       $limit = $key.GetValue('FileSizeLimitInBytes')
       if ($null -eq $limit) { '50000000' }
       elseif ($key.GetValueKind('FileSizeLimitInBytes') -eq 'DWord') { [long]$limit -band 4294967295L }
-      else { throw 'FileSizeLimitInBytes 값의 형식을 DWORD로 확인해 주세요.' }
+      else { 'invalid-type' }
     PS
+    case value
+    when 'service-missing'
+      raise ParallexLanguage.t('Windows에서 WebClient 서비스를 찾을 수 없어요.', 'The Windows WebClient service could not be found.')
+    when 'invalid-type'
+      raise ParallexLanguage.t('FileSizeLimitInBytes 값의 형식을 DWORD로 확인해 주세요.', 'In the Windows registry, check that FileSizeLimitInBytes is a DWORD value.')
+    end
     Integer(value, 10)
   end
 
@@ -61,9 +67,9 @@ class Management < Bridge
       return 'stream' unless File.file?(path) && !File.symlink?(path)
       return File.binread(path, 16).chomp == 'windows' ? 'windows' : 'stream'
     end
-    raise '지원하지 않는 대용량 파일 전송 방식이에요.' unless %w[stream windows].include?(choice)
+    raise ParallexLanguage.t('지원하지 않는 대용량 파일 전송 방식이에요.', 'This large file transfer method is unavailable.') unless %w[stream windows].include?(choice)
     if choice == 'windows' && large_file_limit <= 50_000_000
-      raise 'Windows 공유 파일 한도가 아직 50 MB 이하예요. 설정 스크립트를 관리자 권한으로 실행하고 Windows를 재시작한 뒤 다시 선택해 주세요.'
+      raise ParallexLanguage.t('Windows 공유 파일 한도가 아직 50 MB 이하예요. 설정 스크립트를 관리자 권한으로 실행하고 Windows를 재시작한 뒤 다시 선택해 주세요.', 'The Windows shared drive limit is still 50 MB or less. Run the setup script as administrator, restart Windows, then try again.')
     end
     atomic_write(path, choice + "\n")
     choice
@@ -81,7 +87,7 @@ class Management < Bridge
         File.link(tmp.path, path)
       rescue Errno::EEXIST
         same_script = !File.symlink?(path) && File.file?(path) && File.size(path) == bytes.bytesize && File.binread(path) == bytes
-        raise "공유 폴더에 같은 이름의 다른 항목이 있어요. #{WEBCLIENT_SCRIPT}의 이름을 바꾼 뒤 다시 시도해 주세요." unless same_script
+        raise ParallexLanguage.t("공유 폴더에 같은 이름의 다른 항목이 있어요. #{WEBCLIENT_SCRIPT}의 이름을 바꾼 뒤 다시 시도해 주세요.", "An item named #{WEBCLIENT_SCRIPT} already exists in the shared folder. Rename it and try again.") unless same_script
       end
     end
     path
@@ -89,7 +95,7 @@ class Management < Bridge
 
   def snapshot_rows
     rows = JSON.parse(utm('snapshot', 'list', config.fetch('vm'), '--json'))
-    raise '복구 지점 목록을 읽을 수 없어요.' unless rows.is_a?(Array)
+    raise ParallexLanguage.t('복구 지점 목록을 읽을 수 없어요.', 'Couldn’t read the list of VM snapshots.') unless rows.is_a?(Array)
     rows
   end
 
@@ -98,7 +104,7 @@ class Management < Bridge
   end
 
   def restore(id)
-    raise '선택한 복구 지점이 사라졌어요.' unless snapshot_rows.any? { |row| row.fetch('id') == id }
+    raise ParallexLanguage.t('선택한 복구 지점이 사라졌어요.', 'The selected snapshot is no longer available.') unless snapshot_rows.any? { |row| row.fetch('id') == id }
     SaveSync.guard_restore(config.fetch('share'))
     utm('snapshot', 'restore', config.fetch('vm'), '--snapshot', id)
   end
@@ -106,21 +112,33 @@ class Management < Bridge
   def diagnostics
     cfg = config
     state = utm('status', cfg.fetch('vm'))
-    report = ["VM 상태  #{state}", "맥 공유 폴더  #{cfg.fetch('share')}"]
+    report = [ParallexLanguage.t('VM 상태', 'VM status') + "  #{state}",
+              ParallexLanguage.t('맥 공유 폴더', 'Mac shared folder') + "  #{cfg.fetch('share')}"]
     return report.join("\n") unless state == 'started'
     begin
-      report << guest(<<~'PS')
+      guest_status = guest(<<~'PS')
         $user=(Get-CimInstance Win32_ComputerSystem).UserName
-        if (!$user) { 'Windows 로그인 대기 중'; return }
-        "Windows 로그인  $user"
-        $workers=@(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object {$_.SessionId -ne 0})
-        foreach ($helper in 'Parallex','EditSync','WindowView') {
-          $active=$workers | Where-Object {$_.CommandLine -match ('-File\s+"?[^"]*\\Parallex\\'+$helper+'\.ps1(?:"|\s|$)')}
-          if($active){ "$helper  실행 중" }else{ "$helper  설치 또는 실행 필요" }
+        $helpers=[ordered]@{}
+        if ($user) {
+          $workers=@(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object {$_.SessionId -ne 0})
+          foreach ($helper in 'Parallex','EditSync','WindowView') {
+            $helpers[$helper]=[bool]($workers | Where-Object {$_.CommandLine -match ('-File\s+"?[^"]*\\Parallex\\'+$helper+'\.ps1(?:"|\s|$)')})
+          }
         }
+        @{user=$user; helpers=$helpers} | ConvertTo-Json -Compress
       PS
+      guest_state = JSON.parse(guest_status)
+      if guest_state['user'].to_s.empty?
+        report << ParallexLanguage.t('Windows 로그인 대기 중', 'Waiting for Windows sign-in')
+      else
+        report << ParallexLanguage.t('Windows 로그인', 'Signed in to Windows') + "  #{guest_state['user']}"
+        guest_state.fetch('helpers').each do |name, running|
+          label = running ? ParallexLanguage.t('실행 중', 'running') : ParallexLanguage.t('설치 또는 실행 필요', 'install or start this helper')
+          report << "#{name}  #{label}"
+        end
+      end
     rescue StandardError => e
-      report << "Windows 게스트 도구와 로그인 상태를 확인해 주세요. #{e.message}"
+      report << ParallexLanguage.t("Windows 게스트 도구와 로그인 상태를 확인해 주세요. #{e.message}", "Check the Windows guest tools and make sure you are signed in. #{e.message}")
     end
     report.join("\n")
   end
@@ -156,7 +174,7 @@ class Management < Bridge
       root=Pathname.new(File.realpath(cfg.fetch('share')))
       views=root.join('Parallex View')
       FileUtils.mkdir_p(views, mode: 0700)
-      raise '문서 창 폴더의 경로를 확인해 주세요.' unless views.realpath == views
+      raise ParallexLanguage.t('문서 창 폴더의 경로를 확인해 주세요.', 'Check the path to the document window folder.') unless views.realpath == views
       id=SecureRandom.uuid
       session=views.join(id)
       Dir.mktmpdir('.launch-',views.to_s).tap do |temp|
@@ -169,12 +187,15 @@ class Management < Bridge
           FileUtils.remove_entry_secure(temp) if File.directory?(temp)
         end
       end
-      raise '한글 창을 열 수 없어요.' unless launch_view(session,'한글 새 문서')
+      display_title = ParallexLanguage.t('한글 새 문서', 'New Hangul Document')
+      raise ParallexLanguage.t('한글 창을 열 수 없어요.', 'Couldn’t open the Hangul window.') unless launch_view(session, display_title)
     end
   end
 
   def office_draft(family)
-    label,ext = {'word'=>['문서','docx'], 'excel'=>['통합 문서','xlsx'], 'powerpoint'=>['프레젠테이션','pptx']}.fetch(family)
+    korean, english, ext = {'word'=>['문서','Document','docx'], 'excel'=>['통합 문서','Workbook','xlsx'],
+                            'powerpoint'=>['프레젠테이션','Presentation','pptx']}.fetch(family)
+    label = ParallexLanguage.t(korean, english)
     directory = File.expand_path('~/Documents/Parallex')
     FileUtils.mkdir_p(directory)
     templates = File.join(__dir__, 'resources')
@@ -193,7 +214,7 @@ class Management < Bridge
       if File.exist?(target)
         actual, _, ok = Open3.capture3('/usr/libexec/PlistBuddy', '-c', 'Print CFBundleIdentifier', File.join(target,'Contents/Info.plist'))
         expected, = Open3.capture2('/usr/libexec/PlistBuddy', '-c', 'Print CFBundleIdentifier', File.join(bundle,'Contents/Info.plist'))
-        raise "같은 이름의 다른 앱이 있어요. #{target}" unless ok.success? && actual.strip == expected.strip && !File.symlink?(target)
+        raise ParallexLanguage.t("같은 이름의 다른 앱이 있어요. #{target}", "Another application already exists at #{target}.") unless ok.success? && actual.strip == expected.strip && !File.symlink?(target)
       end
       _, error, ok = Open3.capture3('/usr/bin/ditto', bundle, target)
       raise error unless ok.success?
@@ -228,18 +249,18 @@ class Management < Bridge
       section.start_with?('bridge') && !members.empty? && members.all? { |member| member.start_with?('vmenet') }
     end
     ip = bridge && bridge[/^\s*inet (\d+\.\d+\.\d+\.\d+) /,1]
-    raise 'VM을 UTM 공유 네트워크에 연결하고 맥 시스템 설정에서 프린터 공유를 켜 주세요.' unless ip
+    raise ParallexLanguage.t('VM을 UTM 공유 네트워크에 연결하고 맥 시스템 설정에서 프린터 공유를 켜 주세요.', 'Connect the VM to UTM’s shared network and turn on Printer Sharing in Mac System Settings.') unless ip
     "ipp://#{ip}:631/printers/#{URI::DEFAULT_PARSER.escape(name, /[^A-Za-z0-9_.-]/)}"
   end
 
   def sync_default_printer
     name = default_printer
-    raise '맥 시스템 설정에서 기본 프린터를 먼저 선택해 주세요.' unless name
+    raise ParallexLanguage.t('맥 시스템 설정에서 기본 프린터를 먼저 선택해 주세요.', 'Choose a default printer in Mac System Settings first.') unless name
     connect_printer(name, set_default: true)
   end
 
   def connect_printer(name, set_default: false)
-    address = printer_queues.fetch(name) { raise '맥에서 선택한 프린터를 찾을 수 없어요.' }
+    address = printer_queues.fetch(name) { raise ParallexLanguage.t('맥에서 선택한 프린터를 찾을 수 없어요.', 'The selected Mac printer could not be found.') }
     uri = printer_uri(name, address)
     install = %w[UserTask.ps1 ConnectPrinter.ps1].map { |n| File.read(File.join(windows_resources,n)) }.join("\n")
     data=Base64.strict_encode64(JSON.generate(name:"Parallex - #{name}",uri:uri,default:set_default))
@@ -274,7 +295,7 @@ if $PROGRAM_NAME == __FILE__
     when 'printers' then puts manager.printer_queues.keys
     when 'connect-printer' then puts manager.connect_printer(ARGV.fetch(0))
     when 'printer-default' then puts manager.sync_default_printer
-    else raise '지원하지 않는 메뉴입니다.'
+    else raise ParallexLanguage.t('지원하지 않는 메뉴입니다.', 'This menu command is unavailable.')
     end
   rescue StandardError => e
     warn e.message

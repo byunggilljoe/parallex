@@ -1,0 +1,3 @@
+"CFBundleName" = "Parallex 홈";
+"CFBundleDisplayName" = "Parallex 홈";
+"NSAppleEventsUsageDescription" = "선택한 문서를 열고 UTM에서 Windows 가상 머신을 관리합니다.";

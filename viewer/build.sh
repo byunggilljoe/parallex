@@ -4,6 +4,7 @@ cd "$(dirname "$0")"
 dest="$1/ParallexViewer.app/Contents"
 mkdir -p "$dest/MacOS" "$dest/Resources"
 cp Info.plist "$dest/Info.plist"
+cp -R en.lproj ko.lproj "$dest/Resources/"
 for icon in HWP Word Excel PowerPoint; do
     cp "../resources/icons/$icon.icns" "$dest/Resources/"
 done

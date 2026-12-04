@@ -311,7 +311,7 @@ static BOOL checkOfficeClipboard(void) {
         if (![picture writeToURL:partial atomically:YES]) return NO;
         [view pollClipboard:NSProcessInfo.processInfo.systemUptime];
         if (view.awaitingCopy || ![[target dataForType:NSPasteboardTypePNG] isEqual:png] ||
-            !view.imageNotice || view.imageNotice.hidden || ![((NSTextField *)view.imageNotice.view).stringValue isEqual:@"그림 복사됨"]) return NO;
+            !view.imageNotice || view.imageNotice.hidden || ![((NSTextField *)view.imageNotice.view).stringValue isEqual:PXL(@"그림 복사됨", @"Image Copied")]) return NO;
         NSTextView *editor=[[NSTextView alloc] initWithFrame:NSMakeRect(0,0,250,100)];
         editor.richText=YES; editor.importsGraphics=YES;
         if (![editor readSelectionFromPasteboard:target] || editor.textStorage.length!=1 ||
@@ -495,8 +495,26 @@ static BOOL checkOfficeClipboard(void) {
     }
 }
 
+static BOOL checkViewerLocale(void) {
+    [NSApplication sharedApplication];
+    DocumentView *view = [DocumentView new];
+    view.documentFamily = @"hwp";
+    view.newHangulDocument = YES;
+    view.initialWorkName = @"한글 새 문서";
+    view.guestLaunchMessage = @"Windows로 문서를 복사하고 있어요…";
+    [view languageChanged:nil];
+    BOOL ko = [PXLanguage() isEqual:@"ko"];
+    NSMenu *fileMenu = [NSApp.mainMenu itemWithTitle:ko ? @"파일" : @"File"].submenu;
+    if (![fileMenu itemWithTitle:ko ? @"새 문서" : @"New Document"] ||
+        ![[view displayDocumentName] isEqual:(ko ? @"한글 새 문서" : @"New Hangul Document")] ||
+        ![[view waitingStatus] isEqual:(ko ? @"Windows로 문서를 복사하고 있어요…" : @"Copying the document to Windows…")]) return NO;
+    view.workingName = @"예산 Revenue.hwpx";
+    return [[view displayDocumentName] isEqual:view.workingName];
+}
+
 int main(void) {
     @autoreleasepool {
+        if (!checkViewerLocale()) { NSLog(@"Viewer menu or status localization failed"); return 1; }
         if (!checkDocumentIcons()) { NSLog(@"Document family or titlebar icon test failed"); return 1; }
         if (!checkDocumentClose()) { NSLog(@"Document close acknowledgement test failed"); return 1; }
         if (!checkHangulInput()) { NSLog(@"Hangul gesture, caret and shortcut test failed"); return 1; }

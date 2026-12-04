@@ -1,4 +1,5 @@
 # encoding: UTF-8
+require_relative 'language'
 require 'fileutils'
 require 'json'
 require 'open3'
@@ -229,9 +230,9 @@ class IdlePower
   def status
     case state['waiting']
     when 'guest'
-      '자동 일시 정지를 위해 Windows의 저장 완료 응답을 기다리고 있어요. 계속되면 Windows 설치 도우미에서 문서 도우미를 갱신해 주세요.'
-    when 'sync' then '맥으로 문서 저장이 끝나면 자동 일시 정지를 다시 시도해요.'
-    when 'utm' then 'UTM을 사용하고 있어 Windows를 실행 중으로 유지해요.'
+      ParallexLanguage.t('자동 일시 정지를 위해 Windows의 저장 완료 응답을 기다리고 있어요. 계속되면 Windows 설치 도우미에서 문서 도우미를 갱신해 주세요.', 'Waiting for Windows to confirm that your files are saved before pausing. If this continues, update the document helpers in the Windows Setup Assistant.')
+    when 'sync' then ParallexLanguage.t('맥으로 문서 저장이 끝나면 자동 일시 정지를 다시 시도해요.', 'Windows will pause after documents finish saving to your Mac.')
+    when 'utm' then ParallexLanguage.t('UTM을 사용하고 있어 Windows를 실행 중으로 유지해요.', 'Keeping Windows running while you use UTM.')
     else ''
     end
   end

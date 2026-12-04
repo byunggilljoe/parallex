@@ -2,6 +2,7 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <WebKit/WebKit.h>
 #import "OpenWindows.h"
+#import "../Language.h"
 
 static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion)(BOOL,NSString *)) {
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0), ^{
@@ -36,6 +37,7 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
 @property(strong) id lastList;
 @property(copy) NSString *pageName;
 @property(copy) NSString *title;
+@property(copy) NSString *displayLanguage;
 @property(strong) NSURL *pageURL;
 @end
 
@@ -46,7 +48,7 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
     if (self) {
         _isHome = [[NSBundle.mainBundle objectForInfoDictionaryKey:@"ParallexPage"] isEqual:@"Home"];
         _pageName = _isHome ? @"Home" : @"Welcome";
-        _title = _isHome ? @"Parallex 홈" : @"Parallex 처음 사용자 안내";
+
         _pageURL = [NSURL URLWithString:_isHome ? @"parallex-home://local/Home.html" : @"parallex-guide://local/Welcome.html"];
     }
     return self;
@@ -59,13 +61,13 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
     return [parts.URL isEqual:self.pageURL];
 }
 
-// Only this bundled page is available to WebKit. The policy is sent before
-// parsing the page, so scripts, frames and images cannot load external data.
+// WebKit can read the packaged page and its language script under exact URLs.
 - (void)webView:(WKWebView *)web startURLSchemeTask:(id<WKURLSchemeTask>)task {
     NSURL *url = task.request.URL;
     NSData *page = nil;
-    if (web == self.web && [self isBundledPage:url] && [task.request.HTTPMethod isEqual:@"GET"]) {
-        NSURL *file = [NSBundle.mainBundle URLForResource:self.pageName withExtension:@"html"];
+    BOOL script = [url isEqual:[NSURL URLWithString:@"PanelLanguage.js" relativeToURL:self.pageURL].absoluteURL];
+    if (web == self.web && (script || [self isBundledPage:url]) && [task.request.HTTPMethod isEqual:@"GET"]) {
+        NSURL *file = [NSBundle.mainBundle URLForResource:script ? @"PanelLanguage" : self.pageName withExtension:script ? @"js" : @"html"];
         if (file) page = [NSData dataWithContentsOfURL:file];
     }
     if (!page.length) {
@@ -73,8 +75,8 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
         return;
     }
     NSDictionary *headers = @{
-        @"Content-Type": @"text/html; charset=utf-8",
-        @"Content-Security-Policy": @"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'",
+        @"Content-Type": script ? @"text/javascript; charset=utf-8" : @"text/html; charset=utf-8",
+        @"Content-Security-Policy": [NSString stringWithFormat:@"default-src 'none'; script-src 'unsafe-inline' %@:; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'", self.pageURL.scheme],
         @"X-Content-Type-Options": @"nosniff"
     };
     [task didReceiveResponse:[[NSHTTPURLResponse alloc] initWithURL:url statusCode:200 HTTPVersion:@"HTTP/1.1" headerFields:headers]];
@@ -83,7 +85,7 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
 }
 
 - (void)webView:(WKWebView *)web stopURLSchemeTask:(id<WKURLSchemeTask>)task {
-    // The single resource is delivered synchronously.
+    // Both bundled resources are delivered synchronously.
 }
 
 - (void)webView:(WKWebView *)web decidePolicyForNavigationAction:(WKNavigationAction *)action
@@ -104,13 +106,13 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
     NSAlert *alert = [NSAlert new];
     alert.messageText = title;
     alert.informativeText = details;
-    [alert addButtonWithTitle:@"확인"];
+    [alert addButtonWithTitle:PXL(@"확인", @"OK")];
     [alert beginSheetModalForWindow:self.window completionHandler:nil];
 }
 
 - (void)setActionsBusy:(BOOL)busy {
     _actionsBusy = busy;
-    self.window.subtitle = busy ? @"작업 진행 중" : @"";
+    self.window.subtitle = busy ? PXL(@"작업 진행 중", @"Working…") : @"";
     if (self.isHome) {
         [self.web evaluateJavaScript:busy ? @"window.setParallexBusy?.(true)" : @"window.setParallexBusy?.(false)" completionHandler:nil];
     }
@@ -125,31 +127,31 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
         }
     }
     if (types.count == 0) {
-        [self showError:@"지원하는 문서 형식을 찾을 수 없어요" details:@"Parallex를 다시 설치한 뒤 열어 주세요."];
+        [self showError:PXL(@"지원하는 문서 형식을 찾을 수 없어요", @"No supported document types found") details:PXL(@"Parallex를 다시 설치한 뒤 열어 주세요.", @"Reinstall Parallex and open it again.")];
         return;
     }
 
     NSOpenPanel *picker = NSOpenPanel.openPanel;
-    picker.message = @"Windows에서 열 문서를 선택하세요.";
-    picker.prompt = @"열기";
+    picker.message = PXL(@"Windows에서 열 문서를 선택하세요.", @"Choose the documents to open in Windows.");
+    picker.prompt = PXL(@"열기", @"Open");
     picker.canChooseDirectories = NO;
     picker.canChooseFiles = YES;
     picker.allowsMultipleSelection = YES;
     picker.allowedContentTypes = types.array;
     [self setActionsBusy:YES];
-    self.window.subtitle = @"문서 선택 중";
+    self.window.subtitle = PXL(@"문서 선택 중", @"Choosing documents…");
     [picker beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result) {
         if (result != NSModalResponseOK || !picker.URLs.count) {
             [self setActionsBusy:NO];
             return;
         }
-        self.window.subtitle = @"문서 여는 중";
+        self.window.subtitle = PXL(@"문서 여는 중", @"Opening documents…");
         [NSWorkspace.sharedWorkspace openURLs:picker.URLs withApplicationAtURL:app.bundleURL
             configuration:[NSWorkspaceOpenConfiguration configuration]
             completionHandler:^(__unused NSRunningApplication *application, NSError *error) {
                 dispatch_async(dispatch_get_main_queue(), ^{
                     [self setActionsBusy:NO];
-                    if (error) [self showError:@"문서를 열 수 없어요" details:error.localizedDescription];
+                    if (error) [self showError:PXL(@"문서를 열 수 없어요", @"Couldn’t open the document") details:error.localizedDescription];
                 });
             }];
     }];
@@ -210,7 +212,7 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
 
 - (void)runPower:(NSArray *)args completion:(void (^)(BOOL,NSString *))completion {
     NSURL *resources = [self resourcesDirectory];
-    if (!resources) { completion(NO,@"Parallex 앱을 다시 열어 주세요."); return; }
+    if (!resources) { completion(NO,PXL(@"Parallex 앱을 다시 열어 주세요.", @"Reopen the Parallex app.")); return; }
     NSArray *arguments = [@[[resources URLByAppendingPathComponent:@"power.rb"].path] arrayByAddingObjectsFromArray:args];
     runHomeTool([NSURL fileURLWithPath:@"/usr/bin/ruby"], arguments, completion);
 }
@@ -232,32 +234,69 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
     NSArray *matches = [liveViewers(nil) filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"id == %@",identifier]];
     if (matches.count != 1) {
         [self refreshOpenWindows];
-        [self showError:@"문서 창을 찾을 수 없어요" details:@"홈에서 열린 창 목록을 다시 확인해 주세요."];
+        [self showError:PXL(@"문서 창을 찾을 수 없어요", @"Document window not found") details:PXL(@"홈에서 열린 창 목록을 다시 확인해 주세요.", @"Check the list of open windows in Home.")];
         return;
     }
     NSURL *executable = [[NSBundle bundleWithURL:[resources URLByAppendingPathComponent:@"ParallexViewer.app"]] executableURL];
-    if (!executable) { [self showError:@"문서 창을 찾을 수 없어요" details:@"Parallex를 다시 설치해 주세요."]; return; }
+    if (!executable) { [self showError:PXL(@"문서 창을 찾을 수 없어요", @"Document window not found") details:PXL(@"Parallex를 다시 설치해 주세요.", @"Reinstall Parallex.")]; return; }
     [self setActionsBusy:YES];
     runHomeTool(executable,@[@"--focus-session",matches.firstObject[@"session"]],^(BOOL ok,__unused NSString *output){
         [self setActionsBusy:NO];
         [self refreshOpenWindows];
-        if (!ok) [self showError:@"문서 창을 표시할 수 없어요" details:@"문서 창이 열려 있으면 잠시 후 다시 선택하세요."];
+        if (!ok) [self showError:PXL(@"문서 창을 표시할 수 없어요", @"Couldn’t show the document window") details:PXL(@"문서 창이 열려 있으면 잠시 후 다시 선택하세요.", @"If the document is still open, try selecting it again.")];
+    });
+}
+
+- (void)refreshLanguage {
+    NSString *language = PXLanguage();
+    if (![self.displayLanguage isEqual:language]) {
+        self.displayLanguage = language;
+        self.title = self.isHome ? PXL(@"Parallex 홈", @"Parallex Home") : PXL(@"Parallex 처음 사용자 안내", @"Parallex Getting Started");
+        self.window.title = self.title;
+        if (self.actionsBusy) self.window.subtitle = PXL(@"작업 진행 중", @"Working…");
+        self.web.accessibilityLabel = self.title;
+        [self setUpMenu];
+        self.lastList = nil;
+    }
+    if (self.pageReady) {
+        [self.web callAsyncJavaScript:@"if (typeof panelLanguage !== 'undefined') panelLanguage.apply(language, setting)"
+                            arguments:@{@"language":language, @"setting":PXLanguageSetting()}
+                              inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:nil];
+        [self refreshOpenWindows];
+    }
+}
+
+- (void)languageChanged:(NSNotification *)notification {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        PXReloadLanguage();
+        [self refreshLanguage];
     });
 }
 
 - (void)applicationDidBecomeActive:(NSNotification *)notification {
-    [self refreshOpenWindows];
+    PXReloadLanguage();
+    [self refreshLanguage];
     [self refreshPower];
 }
 
 - (void)performAction:(NSString *)action {
+    if ([action hasPrefix:@"language:"]) {
+        NSString *setting = [action substringFromIndex:@"language:".length];
+        if (![@[@"en", @"ko", @"system"] containsObject:setting]) return;
+        if (!PXSetLanguageSetting(setting)) {
+            [self showError:PXL(@"언어를 저장할 수 없어요", @"Couldn’t save the language setting")
+                    details:PXL(@"잠시 후 다시 선택하세요.", @"Try selecting the language again.")];
+        }
+        [self refreshLanguage];
+        return;
+    }
     if (self.actionsBusy || self.window.attachedSheet) return;
     NSDictionary *downloads = @{ @"utm-download": @"https://getutm.app/",
         @"windows-download": @"https://www.microsoft.com/software-download/windows11arm64" };
     NSString *address = self.isHome ? nil : downloads[action];
     if (address) {
         if (![NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:address]]) {
-            [self showError:@"다운로드 페이지를 열 수 없어요" details:[@"브라우저 주소창에 이 주소를 입력하세요.\n" stringByAppendingString:address]];
+            [self showError:PXL(@"다운로드 페이지를 열 수 없어요", @"Couldn’t open the download page") details:[PXL(@"브라우저 주소창에 이 주소를 입력하세요.\n", @"Open this address in your browser.\n") stringByAppendingString:address]];
         }
         return;
     }
@@ -272,7 +311,7 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
     // Always use the action runner from the enclosing installation.
     NSURL *resources = [self resourcesDirectory];
     if (!resources) {
-        [self showError:@"Parallex 앱을 찾을 수 없어요" details:@"설치된 Parallex 앱을 다시 열어 주세요."];
+        [self showError:PXL(@"Parallex 앱을 찾을 수 없어요", @"Parallex app not found") details:PXL(@"설치된 Parallex 앱을 다시 열어 주세요.", @"Reopen Parallex from your Applications folder.")];
         return;
     }
     if (focus) {
@@ -285,7 +324,7 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
         [self runPower:@[@"set",[action isEqual:@"auto-pause-on"] ? @"on" : @"off"] completion:^(BOOL ok,NSString *result){
             [self setActionsBusy:NO];
             [self refreshPower];
-            if (!ok) [self showError:@"자동 일시 정지 설정을 바꿀 수 없어요" details:result];
+            if (!ok) [self showError:PXL(@"자동 일시 정지 설정을 바꿀 수 없어요", @"Couldn’t change the automatic pause setting") details:result];
         }];
         return;
     }
@@ -295,7 +334,7 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
     }
     NSURL *runner = [resources URLByAppendingPathComponent:self.isHome ? @"home-action.applescript" : @"guide-action.applescript"];
     if (![runner checkResourceIsReachableAndReturnError:nil]) {
-        [self showError:@"Parallex 구성 요소를 찾을 수 없어요" details:@"Parallex를 다시 설치한 뒤 열어 주세요."];
+        [self showError:PXL(@"Parallex 구성 요소를 찾을 수 없어요", @"Parallex component not found") details:PXL(@"Parallex를 다시 설치한 뒤 열어 주세요.", @"Reinstall Parallex and open it again.")];
         return;
     }
     NSTask *task = [NSTask new];
@@ -307,7 +346,7 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
     task.standardError = output;
     NSError *failure = nil;
     if (![task launchAndReturnError:&failure]) {
-        [self showError:@"작업을 시작할 수 없어요" details:failure.localizedDescription ?: @"Parallex를 다시 열고 시도하세요."];
+        [self showError:PXL(@"작업을 시작할 수 없어요", @"Couldn’t start this action") details:failure.localizedDescription ?: PXL(@"Parallex를 다시 열고 시도하세요.", @"Reopen Parallex and try again.")];
         return;
     }
     [self setActionsBusy:YES];
@@ -326,12 +365,12 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
                 NSString *result = [details stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
                 if ([action isEqual:@"menu"] && [result isEqual:@"done"]) [self.window performClose:nil];
                 else if ([action isEqual:@"menu"] && ![result isEqual:@"cancelled"]) {
-                    [self showError:@"Parallex 홈을 열 수 없어요" details:@"안내 창에서 ‘Parallex 홈으로’를 다시 선택하세요."];
+                    [self showError:PXL(@"Parallex 홈을 열 수 없어요", @"Couldn’t open Parallex Home") details:PXL(@"안내 창에서 ‘Parallex 홈으로’를 다시 선택하세요.", @"Choose Go to Home in the guide and try again.")];
                 }
             } else {
                 if ([details containsString:@"(-128)"]) return; // User cancelled an AppleScript dialog.
-                if (!details.length) details = [NSString stringWithFormat:@"Parallex를 다시 열고 이 단계를 시도하세요. (종료 코드 %d)", task.terminationStatus];
-                [self showError:@"이 단계를 완료할 수 없어요" details:details];
+                if (!details.length) details = [NSString stringWithFormat:PXL(@"Parallex를 다시 열고 이 단계를 시도하세요. (종료 코드 %d)", @"Reopen Parallex and try this step again. (Exit code %d)"), task.terminationStatus];
+                [self showError:PXL(@"이 단계를 완료할 수 없어요", @"Couldn’t complete this step") details:details];
             }
         });
     });
@@ -342,6 +381,11 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
     config.websiteDataStore = WKWebsiteDataStore.nonPersistentDataStore;
     config.preferences.tabFocusesLinks = YES;
     config.preferences.javaScriptCanOpenWindowsAutomatically = NO;
+    NSData *selection = [NSJSONSerialization dataWithJSONObject:@[PXLanguage(), PXLanguageSetting()] options:0 error:nil];
+    NSString *json = [[NSString alloc] initWithData:selection encoding:NSUTF8StringEncoding];
+    WKUserScript *language = [[WKUserScript alloc] initWithSource:[@"window.parallexInitialLanguage = " stringByAppendingString:json]
+        injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES];
+    [config.userContentController addUserScript:language];
     [config setURLSchemeHandler:self forURLScheme:self.pageURL.scheme];
     [config.userContentController addScriptMessageHandler:self name:@"parallex"];
     WKWebView *web = [[WKWebView alloc] initWithFrame:NSZeroRect configuration:config];
@@ -354,10 +398,10 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
 - (void)webView:(WKWebView *)web didFinishNavigation:(WKNavigation *)navigation {
     if (!self.window.firstResponder || self.window.firstResponder == self.window) [self.window makeFirstResponder:web];
     if (self.actionsBusy) [self setActionsBusy:YES];
+    self.pageReady = YES;
+    self.lastList = nil;
+    [self refreshLanguage];
     if (self.isHome) {
-        self.pageReady = YES;
-        self.lastList = nil;
-        [self refreshOpenWindows];
         [self refreshPower];
         if (!self.adopted) {
             self.adopted = YES;
@@ -370,11 +414,12 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
 
 - (void)webView:(WKWebView *)web didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
     if ([error.domain isEqual:NSURLErrorDomain] && error.code == NSURLErrorCancelled) return;
-    [self showError:self.isHome ? @"홈을 불러올 수 없어요" : @"처음 사용자 안내를 불러올 수 없어요"
-           details:@"Parallex 앱을 다시 열어 보세요. 문제가 계속되면 Parallex를 다시 설치하세요."];
+    [self showError:self.isHome ? PXL(@"홈을 불러올 수 없어요", @"Couldn’t load Home") : PXL(@"처음 사용자 안내를 불러올 수 없어요", @"Couldn’t load Getting Started")
+           details:PXL(@"Parallex 앱을 다시 열어 보세요. 문제가 계속되면 Parallex를 다시 설치하세요.", @"Reopen Parallex. If the problem continues, reinstall the app.")];
 }
 
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)web {
+    self.pageReady = NO;
     [web loadRequest:[NSURLRequest requestWithURL:self.pageURL]];
 }
 
@@ -391,35 +436,39 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
     NSMenu *main = [NSMenu new];
     NSMenu *app = [[NSMenu alloc] initWithTitle:self.title];
     [[main addItemWithTitle:app.title action:nil keyEquivalent:@""] setSubmenu:app];
-    [app addItemWithTitle:self.isHome ? @"Parallex 홈 종료" : @"처음 사용자 안내 종료" action:@selector(terminate:) keyEquivalent:@"q"];
+    [app addItemWithTitle:self.isHome ? PXL(@"Parallex 홈 종료", @"Quit Parallex Home") : PXL(@"처음 사용자 안내 종료", @"Quit Getting Started") action:@selector(terminate:) keyEquivalent:@"q"];
     if (self.isHome) {
-        NSMenu *file = [[NSMenu alloc] initWithTitle:@"파일"];
+        NSMenu *file = [[NSMenu alloc] initWithTitle:PXL(@"파일", @"File")];
         [[main addItemWithTitle:file.title action:nil keyEquivalent:@""] setSubmenu:file];
-        [file addItemWithTitle:@"문서 열기…" action:@selector(openDocument:) keyEquivalent:@"o"].target = self;
+        [file addItemWithTitle:PXL(@"문서 열기…", @"Open Document…") action:@selector(openDocument:) keyEquivalent:@"o"].target = self;
     }
-    NSMenu *edit = [[NSMenu alloc] initWithTitle:@"편집"];
+    NSMenu *edit = [[NSMenu alloc] initWithTitle:PXL(@"편집", @"Edit")];
     [[main addItemWithTitle:edit.title action:nil keyEquivalent:@""] setSubmenu:edit];
-    [edit addItemWithTitle:@"복사" action:@selector(copy:) keyEquivalent:@"c"];
-    [edit addItemWithTitle:@"모두 선택" action:@selector(selectAll:) keyEquivalent:@"a"];
-    NSMenu *view = [[NSMenu alloc] initWithTitle:@"보기"];
+    [edit addItemWithTitle:PXL(@"복사", @"Copy") action:@selector(copy:) keyEquivalent:@"c"];
+    [edit addItemWithTitle:PXL(@"모두 선택", @"Select All") action:@selector(selectAll:) keyEquivalent:@"a"];
+    NSMenu *view = [[NSMenu alloc] initWithTitle:PXL(@"보기", @"View")];
     [[main addItemWithTitle:view.title action:nil keyEquivalent:@""] setSubmenu:view];
-    [view addItemWithTitle:@"확대" action:@selector(zoomIn:) keyEquivalent:@"+"].target = self;
-    NSMenuItem *unshiftedZoom = [view addItemWithTitle:@"확대" action:@selector(zoomIn:) keyEquivalent:@"="];
+    [view addItemWithTitle:PXL(@"확대", @"Zoom In") action:@selector(zoomIn:) keyEquivalent:@"+"].target = self;
+    NSMenuItem *unshiftedZoom = [view addItemWithTitle:PXL(@"확대", @"Zoom In") action:@selector(zoomIn:) keyEquivalent:@"="];
     unshiftedZoom.target = self;
     unshiftedZoom.hidden = YES;
     unshiftedZoom.allowsKeyEquivalentWhenHidden = YES;
-    [view addItemWithTitle:@"축소" action:@selector(zoomOut:) keyEquivalent:@"-"].target = self;
-    [view addItemWithTitle:@"실제 크기" action:@selector(actualSize:) keyEquivalent:@"0"].target = self;
-    NSMenu *window = [[NSMenu alloc] initWithTitle:@"윈도우"];
+    [view addItemWithTitle:PXL(@"축소", @"Zoom Out") action:@selector(zoomOut:) keyEquivalent:@"-"].target = self;
+    [view addItemWithTitle:PXL(@"실제 크기", @"Actual Size") action:@selector(actualSize:) keyEquivalent:@"0"].target = self;
+    NSMenu *window = [[NSMenu alloc] initWithTitle:PXL(@"윈도우", @"Window")];
     [[main addItemWithTitle:window.title action:nil keyEquivalent:@""] setSubmenu:window];
-    [window addItemWithTitle:@"창 닫기" action:@selector(performClose:) keyEquivalent:@"w"];
-    [window addItemWithTitle:@"최소화" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
+    [window addItemWithTitle:PXL(@"창 닫기", @"Close Window") action:@selector(performClose:) keyEquivalent:@"w"];
+    [window addItemWithTitle:PXL(@"최소화", @"Minimize") action:@selector(performMiniaturize:) keyEquivalent:@"m"];
     NSApp.mainMenu = main;
     NSApp.windowsMenu = window;
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
-    [self setUpMenu];
+    [self refreshLanguage];
+    [NSDistributedNotificationCenter.defaultCenter addObserver:self selector:@selector(languageChanged:)
+        name:@"local.parallex.office.languageChanged" object:nil suspensionBehavior:NSNotificationSuspensionBehaviorDeliverImmediately];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(languageChanged:)
+        name:NSCurrentLocaleDidChangeNotification object:nil];
     NSRect screen = NSScreen.mainScreen.visibleFrame;
     NSRect frame = NSMakeRect(0, 0, MIN(960, NSWidth(screen) - 32), MIN(self.isHome ? 680 : 720, NSHeight(screen) - 64));
     self.window = [[NSWindow alloc] initWithContentRect:frame styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
