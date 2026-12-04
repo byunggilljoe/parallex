@@ -6,6 +6,13 @@ Abre un documento desde el Finder y edítalo con su aplicación de Windows en un
 
 ## Editar y guardar un documento de Hangul
 
+![Un archivo HWPX se abre desde el Finder en Hancom Hangul y los cambios se guardan en el mismo archivo del Mac con ⌘S.](docs/images/document-workflow.png)
+
+En el Finder, elige **Abrir con → Parallex** para un archivo HWPX, edítalo en una ventana independiente del Mac con Hancom Hangul para Windows en UTM y pulsa ⌘S para guardar los cambios en el original sin compartir la carpeta.
+
+<details>
+<summary>Ver capturas de Hancom Hangul y del Finder</summary>
+
 Edita en Hangul sin mover el archivo a una carpeta compartida
 
 [![Weekly Plan.hwpx abierto en Hancom Hangul en el Mac, con la ruta del original visible en el menú de estado de guardado](docs/screenshots/hangul-editor.png)](docs/screenshots/hangul-editor.png)
@@ -13,6 +20,8 @@ Edita en Hangul sin mover el archivo a una carpeta compartida
 Tras guardar con ⌘S, usa el menú de estado de guardado para mostrar el original actualizado en el Finder.
 
 [![El Finder muestra el archivo Weekly Plan.hwpx guardado en su carpeta original](docs/screenshots/finder-original.png)](docs/screenshots/finder-original.png)
+
+</details>
 
 ## Comparación de funciones
 

@@ -4,14 +4,14 @@
 
 Open a document in Finder and edit it in its Windows application, in a window on your Mac. Parallex uses UTM to run Windows on Apple Silicon. It brings the editing window to macOS, forwards keyboard and mouse input, and writes saved changes back to your Mac file.
 
-| Documents | Windows application |
-| --- | --- |
-| HWP, HWPX | Hancom Hangul |
-| DOC, DOCX | Microsoft Word |
-| XLS, XLSX | Microsoft Excel |
-| PPT, PPTX | Microsoft PowerPoint |
-
 ## Editing and saving a Hangul document
+
+![An HWPX file opens from Finder in a Hancom Hangul window, and ⌘S saves the edits to the same Mac file.](docs/images/document-workflow.png)
+
+In Finder, choose **Open With → Parallex** for an HWPX file, edit it in a separate Mac window using Hancom Hangul for Windows in UTM, then press ⌘S to save back to the original without sharing its folder.
+
+<details>
+<summary>Show the actual Hangul and Finder windows</summary>
 
 Edit in Hangul without moving the file to a shared folder
 
@@ -20,6 +20,15 @@ Edit in Hangul without moving the file to a shared folder
 After ⌘S, use the save-status menu to reveal the updated original in Finder.
 
 [![Finder showing the saved Weekly Plan.hwpx in its original folder](docs/screenshots/finder-original.png)](docs/screenshots/finder-original.png)
+
+</details>
+
+| Documents | Windows application |
+| --- | --- |
+| HWP, HWPX | Hancom Hangul |
+| DOC, DOCX | Microsoft Word |
+| XLS, XLSX | Microsoft Excel |
+| PPT, PPTX | Microsoft PowerPoint |
 
 ## Compare ways to use Windows apps on a Mac
 

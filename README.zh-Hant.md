@@ -6,6 +6,13 @@
 
 ## 編輯與儲存 Hangul 文件
 
+![從 Finder 開啟 HWPX 文件，在 Hancom Hangul 視窗中編輯，再按 ⌘S 儲存到 Mac 上的原始檔案。](docs/images/document-workflow.png)
+
+在 Finder 中對 HWPX 檔案選擇「打開檔案的應用程式」→「Parallex」，即可在獨立的 Mac 視窗中使用 UTM 裡的 Windows 版 Hancom Hangul 編輯，按 ⌘S 就能儲存到原始檔案，無須共享整個檔案夾。
+
+<details>
+<summary>查看 Hancom Hangul 和 Finder 的實際畫面</summary>
+
 直接在 Hangul 中編輯，無須將檔案移到共享資料夾
 
 [![Mac 上的 Hancom Hangul 編輯視窗中開啟了 Weekly Plan.hwpx，儲存狀態選單顯示 Mac 上原始檔案的路徑](docs/screenshots/hangul-editor.png)](docs/screenshots/hangul-editor.png)
@@ -13,6 +20,8 @@
 按 ⌘S 儲存後，可透過儲存狀態選單在 Finder 中顯示更新後的原始檔案。
 
 [![Finder 中原資料夾裡已儲存的 Weekly Plan.hwpx 文件](docs/screenshots/finder-original.png)](docs/screenshots/finder-original.png)
+
+</details>
 
 ## 功能比較
 

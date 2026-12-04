@@ -6,6 +6,13 @@ Apple Silicon 맥에서 UTM의 Windows VM을 시작하고 맥의 한글·Word·E
 
 ## 한글 문서 열기와 저장
 
+![Finder에서 연 HWPX 문서를 한글 창에서 편집하고 ⌘S로 같은 맥 파일에 저장하는 흐름](docs/images/document-workflow.png)
+
+Finder에서 HWPX 파일의 **다음으로 열기 → Parallex**를 선택하면 UTM의 Windows용 한글이 별도 맥 창에 열리고, 폴더 전체를 공유할 필요 없이 ⌘S로 원본에 저장할 수 있습니다.
+
+<details>
+<summary>실제 한글 창과 Finder 화면 보기</summary>
+
 공유 폴더로 옮기지 않고 한글에서 편집
 
 [![한글 편집 창에 열린 Weekly Plan.hwpx와 맥 원본 경로를 보여 주는 저장 상태 메뉴](docs/screenshots/hangul-editor.png)](docs/screenshots/hangul-editor.png)
@@ -13,6 +20,8 @@ Apple Silicon 맥에서 UTM의 Windows VM을 시작하고 맥의 한글·Word·E
 ⌘S로 저장한 뒤, 저장 상태 메뉴에서 맥 원본을 Finder에 표시합니다.
 
 [![Finder의 원래 폴더에 있는 저장된 Weekly Plan.hwpx 문서](docs/screenshots/finder-original.png)](docs/screenshots/finder-original.png)
+
+</details>
 
 ## Windows 앱 사용 방식 비교
 

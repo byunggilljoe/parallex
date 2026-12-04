@@ -6,6 +6,13 @@ Mit Parallex öffnest du Dokumente im Finder und bearbeitest sie in ihrer Window
 
 ## Ein Hangul-Dokument bearbeiten und speichern
 
+![Eine HWPX-Datei wird aus dem Finder in Hancom Hangul geöffnet und mit ⌘S am ursprünglichen Speicherort auf dem Mac gesichert.](docs/images/document-workflow.png)
+
+Wähle im Finder für eine HWPX-Datei **Öffnen mit → Parallex**, bearbeite sie in einem eigenen Mac-Fenster mit Hancom Hangul für Windows in UTM und drücke ⌘S, um die Änderungen in der Originaldatei zu speichern, ohne den Ordner freizugeben.
+
+<details>
+<summary>Screenshots von Hancom Hangul und dem Finder anzeigen</summary>
+
 In Hangul bearbeiten, ohne die Datei in einen freigegebenen Ordner zu verschieben
 
 [![Weekly Plan.hwpx in Hancom Hangul auf dem Mac. Das Menü für den Speicherstatus zeigt den Pfad zur Originaldatei auf dem Mac.](docs/screenshots/hangul-editor.png)](docs/screenshots/hangul-editor.png)
@@ -13,6 +20,8 @@ In Hangul bearbeiten, ohne die Datei in einen freigegebenen Ordner zu verschiebe
 Nach dem Speichern mit ⌘S kannst du dir die aktualisierte Originaldatei über das Menü für den Speicherstatus im Finder anzeigen lassen.
 
 [![Die gespeicherte Datei Weekly Plan.hwpx im ursprünglichen Ordner im Finder](docs/screenshots/finder-original.png)](docs/screenshots/finder-original.png)
+
+</details>
 
 ## Funktionsvergleich
 
