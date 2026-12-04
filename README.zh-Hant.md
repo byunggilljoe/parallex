@@ -4,6 +4,16 @@
 
 從 Mac 的 Finder 開啟文件，使用 Windows 版辦公軟體編輯。Parallex 透過 UTM 在配備 Apple 晶片的 Mac 上執行 Windows，並將編輯視窗顯示為 Mac 視窗。HWP、HWPX 以 Hancom Hangul 開啟，DOC、DOCX 以 Word 開啟，XLS、XLSX 以 Excel 開啟，PPT、PPTX 則以 PowerPoint 開啟。
 
+## 編輯與儲存 Hangul 文件
+
+直接在 Hangul 中編輯，無須將檔案移到共享資料夾
+
+[![Mac 上的 Hancom Hangul 編輯視窗中開啟了 Weekly Plan.hwpx，儲存狀態選單顯示 Mac 上原始檔案的路徑](docs/screenshots/hangul-editor.png)](docs/screenshots/hangul-editor.png)
+
+按 ⌘S 儲存後，可透過儲存狀態選單在 Finder 中顯示更新後的原始檔案。
+
+[![Finder 中原資料夾裡已儲存的 Weekly Plan.hwpx 文件](docs/screenshots/finder-original.png)](docs/screenshots/finder-original.png)
+
 ## 功能比較
 
 | 選擇標準 | Parallex | WinDinghy | Parallels Desktop（官網版） |

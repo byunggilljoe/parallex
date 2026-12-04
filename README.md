@@ -11,6 +11,16 @@ Open a document in Finder and edit it in its Windows application, in a window on
 | XLS, XLSX | Microsoft Excel |
 | PPT, PPTX | Microsoft PowerPoint |
 
+## Editing and saving a Hangul document
+
+Edit in Hangul without moving the file to a shared folder
+
+[![Weekly Plan.hwpx open in Hancom Hangul on the Mac, with the save-status menu showing the path to the Mac original](docs/screenshots/hangul-editor.png)](docs/screenshots/hangul-editor.png)
+
+After ⌘S, use the save-status menu to reveal the updated original in Finder.
+
+[![Finder showing the saved Weekly Plan.hwpx in its original folder](docs/screenshots/finder-original.png)](docs/screenshots/finder-original.png)
+
 ## Compare ways to use Windows apps on a Mac
 
 | What you want to do | Parallex | WinDinghy | Parallels Desktop (Standard) |

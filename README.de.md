@@ -4,6 +4,16 @@
 
 Mit Parallex öffnest du Dokumente im Finder und bearbeitest sie in ihrer Windows-Anwendung in einem eigenen Fenster auf dem Mac. Windows läuft dabei in UTM auf einem Mac mit Apple-Chip. HWP- und HWPX-Dateien lassen sich in Hancom Hangul öffnen, DOC und DOCX in Word, XLS und XLSX in Excel sowie PPT und PPTX in PowerPoint.
 
+## Ein Hangul-Dokument bearbeiten und speichern
+
+In Hangul bearbeiten, ohne die Datei in einen freigegebenen Ordner zu verschieben
+
+[![Weekly Plan.hwpx in Hancom Hangul auf dem Mac. Das Menü für den Speicherstatus zeigt den Pfad zur Originaldatei auf dem Mac.](docs/screenshots/hangul-editor.png)](docs/screenshots/hangul-editor.png)
+
+Nach dem Speichern mit ⌘S kannst du dir die aktualisierte Originaldatei über das Menü für den Speicherstatus im Finder anzeigen lassen.
+
+[![Die gespeicherte Datei Weekly Plan.hwpx im ursprünglichen Ordner im Finder](docs/screenshots/finder-original.png)](docs/screenshots/finder-original.png)
+
 ## Funktionsvergleich
 
 | Auswahlkriterium | Parallex | WinDinghy | Parallels Desktop Standard |

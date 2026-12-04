@@ -4,6 +4,16 @@
 
 Mac の Finder で開いた書類を、Windows 版のオフィスアプリで編集できます。Parallex は Apple シリコン搭載 Mac 上の UTM で Windows を動かし、編集画面を Mac のウインドウとして表示します。HWP・HWPX は Hancom Hangul、DOC・DOCX は Word、XLS・XLSX は Excel、PPT・PPTX は PowerPoint で開きます。
 
+## Hangul 書類を開いて保存する
+
+共有フォルダに移さずに Hangul で編集
+
+[![Mac の Hancom Hangul で開いた Weekly Plan.hwpx と、Mac 上の元のファイルのパスを表示した保存状況メニュー](docs/screenshots/hangul-editor.png)](docs/screenshots/hangul-editor.png)
+
+⌘S で保存した後、保存状況メニューから更新済みの元のファイルを Finder に表示できます。
+
+[![Finder で元のフォルダに表示された保存済みの Weekly Plan.hwpx](docs/screenshots/finder-original.png)](docs/screenshots/finder-original.png)
+
 ## 機能の比較
 
 | 選ぶときの基準 | Parallex | WinDinghy | Parallels Desktop（公式サイト版） |

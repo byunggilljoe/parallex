@@ -4,6 +4,16 @@
 
 Apple Silicon 맥에서 UTM의 Windows VM을 시작하고 맥의 한글·Word·Excel·PowerPoint 문서를 Windows 앱으로 엽니다. Windows 프로그램의 문서 창을 macOS 창에 표시합니다. Windows 설치 미디어와 오피스 프로그램은 별도로 준비합니다.
 
+## 한글 문서 열기와 저장
+
+공유 폴더로 옮기지 않고 한글에서 편집
+
+[![한글 편집 창에 열린 Weekly Plan.hwpx와 맥 원본 경로를 보여 주는 저장 상태 메뉴](docs/screenshots/hangul-editor.png)](docs/screenshots/hangul-editor.png)
+
+⌘S로 저장한 뒤, 저장 상태 메뉴에서 맥 원본을 Finder에 표시합니다.
+
+[![Finder의 원래 폴더에 있는 저장된 Weekly Plan.hwpx 문서](docs/screenshots/finder-original.png)](docs/screenshots/finder-original.png)
+
 ## Windows 앱 사용 방식 비교
 
 | 선택 기준 | Parallex | WinDinghy | Parallels Desktop (Standard) |
