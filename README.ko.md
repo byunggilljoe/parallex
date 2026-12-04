@@ -37,7 +37,7 @@ Finder에서 HWPX 파일의 **다음으로 열기 → Parallex**를 선택하면
 
 ## 맥에 설치하기
 
-1. [GitHub 릴리스](https://github.com/byunggilljoe/parallex/releases)에서 `Parallex-…-arm64.dmg`를 다운로드합니다. **0.3.1 설치 파일은 Apple Silicon과 macOS 27.2 이상**이 필요합니다.
+1. [GitHub 릴리스](https://github.com/byunggilljoe/parallex/releases)에서 `Parallex-…-arm64.dmg`를 다운로드합니다. **0.3.2 설치 파일은 Apple Silicon과 macOS 27.2 이상**이 필요합니다.
 2. DMG를 열고 **Parallex**를 옆에 있는 **Applications(응용 프로그램)** 폴더로 드래그합니다. 복사가 끝나면 디스크 이미지를 추출합니다.
 3. **응용 프로그램 → Parallex**를 엽니다. 처음 사용자 안내에서 기존 Windows VM을 연결하거나 새 VM을 만들고, Windows에서 사용할 한글 또는 Microsoft Office를 설치합니다.
 
@@ -60,6 +60,8 @@ Finder에서 HWPX 파일의 **다음으로 열기 → Parallex**를 선택하면
 설정을 마친 맥에서 Parallex를 열면 **문서** 화면이 나타납니다. **문서 열기**(⌘O)로 기존 파일을 고르거나 한글·Word·Excel·PowerPoint를 선택해 새 문서를 만드세요. 왼쪽의 **Windows**에서는 VM을 시작하거나 Windows 화면과 복구 지점을 열 수 있습니다. **설정 및 도구**에는 공유 폴더, 대용량 파일 전송, 프린터와 설치 도우미가 있습니다.
 
 **열린 창**에는 현재 맥에서 열려 있는 Parallex 문서가 표시됩니다. 이름을 누르면 해당 창이 앞으로 오고, Dock에 최소화한 창도 다시 펼쳐집니다.
+
+같은 Windows VM에 연결된 문서 창 사이에서는 **⌘C → 다른 창에서 ⌘V**로 Excel 수식, 서식 있는 텍스트, 그림을 옮길 수 있습니다. 기존 버전에서 업데이트했다면 **설정 및 도구 → Windows 설치 도우미 → 문서 도우미 설치 및 갱신**을 한 번 실행한 뒤 문서 창을 다시 여세요.
 
 **Windows → 배터리 → Windows 자동 일시 정지**는 기본으로 켜져 있습니다. 마지막 문서 창을 닫고 1분이 지나면 저장·전송 완료를 확인한 뒤 연결된 Windows VM을 메모리에 일시 정지합니다. 홈을 닫아도 동작하며, 다음 문서를 열면 Windows가 자동으로 재개됩니다. Windows를 계속 사용하려면 이 스위치를 끄세요. **Windows → VM 상태 확인**에서 현재 상태를 볼 수 있습니다. 이전 버전에서 업데이트한 경우 **설정 및 도구 → Windows 설치 도우미 → 문서 도우미 설치 및 갱신**을 실행하면 저장 완료 확인이 활성화됩니다.
 

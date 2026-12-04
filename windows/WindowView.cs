@@ -78,6 +78,13 @@ namespace Parallex {
         [DllImport("user32")] static extern int GetSystemMetrics(int index);
         [DllImport("user32")] public static extern uint GetClipboardSequenceNumber();
         [DllImport("user32")] public static extern IntPtr GetClipboardOwner();
+        [DllImport("user32")] public static extern int CountClipboardFormats();
+        [StructLayout(LayoutKind.Sequential)] struct LastInput { public uint Size,Time; }
+        [DllImport("user32")] static extern bool GetLastInputInfo(ref LastInput info);
+        public static uint? LastInputTime() {
+            var info=new LastInput { Size=(uint)Marshal.SizeOf(typeof(LastInput)) };
+            return GetLastInputInfo(ref info) ? (uint?)info.Time : null;
+        }
         [DllImport("user32")] public static extern IntPtr OpenInputDesktop(uint flags,bool inherit,uint access);
         [DllImport("user32",CharSet=CharSet.Unicode)] public static extern bool GetUserObjectInformation(IntPtr obj,int index,StringBuilder text,int size,out int used);
         [DllImport("user32")] public static extern bool CloseDesktop(IntPtr desk);
@@ -233,7 +240,7 @@ namespace Parallex {
     public class DocumentBinding { public long handle,processStart; public uint pid; public string name; }
     public class Viewport { public string session; public int width,height,scale100; public bool lossless; }
     public class InputBatch { public long inputSeq; public string window,closeDocument,workingName; public ViewEvent[] events; public Viewport viewport; }
-    public class ViewEvent { public string type,action,button,text,clip,origin; public int x,y,delta,vk; public bool down,shift,directClip; }
+    public class ViewEvent { public string type,action,button,text,clip,origin,copySession; public int x,y,delta,vk; public bool down,shift,directClip; }
 
     internal static class ExcelTable {
         static readonly Regex tags=new Regex(@"<!--[\s\S]*?-->|<(?:""[^""]*""|'[^']*'|[^<>""'])*>|[^<]+|<");
@@ -951,6 +958,135 @@ namespace Parallex {
         }
     }
 
+    internal struct ClipboardSample {
+        public IntPtr Foreground,Owner;
+        public uint Sequence;
+        public uint? InputTime;
+
+        internal static ClipboardSample Read() {
+            var s=new ClipboardSample { Sequence=Native.GetClipboardSequenceNumber(),Foreground=Native.GetForegroundWindow(),
+                Owner=Native.GetClipboardOwner(),InputTime=Native.LastInputTime() };
+            if(s.Sequence!=Native.GetClipboardSequenceNumber()) s.Sequence=0;
+            return s;
+        }
+    }
+    // One WindowService serves every document on this Windows desktop. Keep only
+    // the active gesture and the latest authenticated native clipboard selection.
+    internal sealed class NativeClipboardCopies {
+        string watching, confirmed;
+        IntPtr sourceWindow, confirmedWindow, owner;
+        uint sourceProcess, baseline, sequence, renderSequence;
+        uint? confirmedInput;
+        bool watchUninterrupted, confirmedUninterrupted;
+        DateTime until, allowFocusChangeAt;
+        internal ViewEvent WaitingPaste { get; private set; }
+        string waitingSource, waitingDestination, abandoned;
+        bool sourceCopySeen;
+
+        bool BeforeSourceCopy(string session) {
+            return WaitingPaste!=null && waitingSource!=null && !sourceCopySeen &&
+                String.Equals(session,waitingSource,StringComparison.OrdinalIgnoreCase);
+        }
+        internal ViewEvent BeginPaste(ViewEvent paste,string destination,out int timeout) {
+            Guid parsed;
+            bool crossSession=Guid.TryParseExact(paste.copySession,"D",out parsed) &&
+                !String.Equals(paste.copySession,destination,StringComparison.OrdinalIgnoreCase);
+            timeout=crossSession ? 5000 : 900;
+            // The source worker can still be processing an earlier paste from its
+            // own ordered queue. Let it finish without replacing the later intent.
+            if(BeforeSourceCopy(destination)) return WaitingPaste;
+            WaitingPaste=paste; waitingDestination=destination;
+            waitingSource=crossSession ? paste.copySession : null;
+            sourceCopySeen=watching==paste.origin || Confirmed(paste.origin);
+            return paste;
+        }
+        internal void EndPaste(ViewEvent paste) {
+            if(WaitingPaste==paste) WaitingPaste=null;
+        }
+        internal void SessionStopped(string session) {
+            if(String.Equals(session,waitingDestination,StringComparison.OrdinalIgnoreCase) ||
+                String.Equals(session,waitingSource,StringComparison.OrdinalIgnoreCase)) WaitingPaste=null;
+        }
+        internal bool Abandoned(string id) { return id!=null && id==abandoned; }
+        internal void FocusInput(ViewEvent input,string session,bool dragging=false) {
+            if(WaitingPaste==null) return;
+            if(input!=null) {
+                if((input.type=="key" && !input.down) || (input.type=="mouse" &&
+                    (input.action=="up" || (input.action=="move" && !dragging)))) return;
+                if(input.type=="copy" && input.clip==WaitingPaste.origin && (waitingSource==null ||
+                    String.Equals(session,waitingSource,StringComparison.OrdinalIgnoreCase))) {
+                    sourceCopySeen=true;
+                    return;
+                }
+                // The two shared-folder queues can arrive seconds apart. Events
+                // before Ctrl+C in that source's queue precede the paste as well.
+                if(BeforeSourceCopy(session)) return;
+            }
+            WaitingPaste=null;
+        }
+
+        internal void Watch(string id, IntPtr window, uint process, uint before, DateTime deadline, bool copyCommand) {
+            if(watching!=id) Cancel(watching);
+            if(abandoned==id) abandoned=null;
+            NewInput();
+            watching=id; sourceWindow=window; sourceProcess=process; baseline=before; until=deadline;
+            watchUninterrupted=true;
+            allowFocusChangeAt=copyCommand ? DateTime.UtcNow.AddMilliseconds(120) : DateTime.MinValue;
+        }
+        internal bool Watching { get { return watching!=null; } }
+        internal bool AwaitingFocusChange(IntPtr foreground,DateTime now) {
+            return watching!=null && foreground==sourceWindow && now<allowFocusChangeAt;
+        }
+        internal bool Confirmed(string id) { return id!=null && id==confirmed; }
+        internal void Cancel(string id) {
+            if(id==null || watching!=id) return;
+            watching=null; abandoned=id;
+            if(WaitingPaste!=null && WaitingPaste.origin==id) WaitingPaste=null;
+        }
+        internal void LeaveForeground(IntPtr window) {
+            if(window==sourceWindow) Cancel(watching);
+            if(window==confirmedWindow) confirmedUninterrupted=false;
+        }
+        internal void NewInput() {
+            watchUninterrupted=false; confirmedUninterrupted=false; renderSequence=0;
+        }
+        internal void Observe(IntPtr foreground, IntPtr currentOwner, uint ownerProcess, uint current, DateTime now,uint? inputTime=null) {
+            if(now>until) Cancel(watching);
+            if(watching==null || foreground!=sourceWindow || currentOwner==IntPtr.Zero ||
+                ownerProcess!=sourceProcess || current==0 || current==baseline) return;
+            if(confirmed!=null && confirmed!=watching) abandoned=confirmed;
+            confirmed=watching; sequence=current; owner=currentOwner; watching=null;
+            confirmedWindow=foreground; confirmedInput=inputTime; confirmedUninterrupted=watchUninterrupted; renderSequence=0;
+        }
+        internal bool Matches(string id, uint current, IntPtr currentOwner) {
+            return Confirmed(id) && current==sequence && currentOwner==owner;
+        }
+        internal bool MayVerifyRender(string id,ClipboardSample sample) {
+            return Confirmed(id) && confirmedUninterrupted && sample.Sequence!=0 && sample.Owner==owner &&
+                sample.Foreground==confirmedWindow && confirmedInput.HasValue && sample.InputTime==confirmedInput;
+        }
+        internal bool CanRead(string id,ClipboardSample sample) {
+            return Matches(id,sample.Sequence,sample.Owner) || (MayVerifyRender(id,sample) && sample.Sequence==renderSequence);
+        }
+        internal bool FinishRead(string id,ClipboardSample before,ClipboardSample after,bool complete) {
+            if(before.Owner!=after.Owner || !CanRead(id,before)) return false;
+            if(before.Sequence==after.Sequence && Matches(id,after.Sequence,after.Owner)) {
+                if(complete) confirmedUninterrupted=false;
+                return complete;
+            }
+            // OLE GetData can render a delayed format and advance the sequence.
+            // Never expose that generation until a fresh read stays stable.
+            if(!MayVerifyRender(id,before) || !MayVerifyRender(id,after) || before.InputTime!=after.InputTime) return false;
+            if(before.Sequence!=after.Sequence) {
+                renderSequence=after.Sequence;
+                return false;
+            }
+            if(!complete) return false;
+            sequence=after.Sequence; renderSequence=0; confirmedUninterrupted=false;
+            return true;
+        }
+    }
+
     internal class Session {
         readonly JavaScriptSerializer json = new JavaScriptSerializer();
         readonly string dir;
@@ -962,7 +1098,6 @@ namespace Parallex {
         string pointerClipboardId;
         bool pointerClipboardDirect;
         IntPtr pointerClipboardWindow;
-        uint pointerClipboardSequence;
         DateTime pointerClipboardUntil;
         FrameLayout layout;
         readonly List<FrameLayout> published=new List<FrameLayout>();
@@ -1169,7 +1304,10 @@ namespace Parallex {
         DateTime nextConnect, recentInput;
         public bool Connected { get { var current=link; return current!=null && current.Open; } }
         public void SetEndpoint(DirectEndpoint value) { endpoint=value; wake.Set(); }
-        public void Stop() { stopping=true; wake.Set(); }
+        public void Stop() {
+            stopping=true; wake.Set();
+            lock(inputLock) nativeCopies.SessionStopped(req.session);
+        }
         public void Start(string local) {
             worker=new Thread(delegate() {
                 Native.SetThreadDpiAwarenessContext(new IntPtr(-4));
@@ -1616,6 +1754,7 @@ namespace Parallex {
             if(source==null || source.Token!=layout.Token || source.Layers[0]!=main || displayed!=main ||
                 workingName!=batch.workingName || !Native.IsWindowEnabled(main) || !MatchesTitle(main) ||
                 !Focus(false) || Native.GetForegroundWindow()!=main) return;
+            nativeCopies.FocusInput(null,req.session);
             Native.CloseDocument(req.family=="hwp");
             SetCloseState("sent");
         }
@@ -1629,7 +1768,7 @@ namespace Parallex {
                         caret=new {x=p.x-region.Left,y=p.y-region.Top};
                 }
             }
-            var meta=new {type="frame",officeClipboard=true,applied=lastInput,image=image,title=Native.Title(view),width=region.Width,height=region.Height,
+            var meta=new {type="frame",officeClipboard=true,nativeClipboardPaste=true,applied=lastInput,image=image,title=Native.Title(view),width=region.Width,height=region.Height,
                 baseRect=new {x=parent.X-region.X,y=parent.Y-region.Y,width=parent.Width,height=parent.Height},
                 window=next,seq=seq,dialog=view!=main,resizable=canResize,dpi=Native.GetDpiForWindow(view),viewport=appliedViewport,
                 workingName=workingName,nativeSharedPath=nativeSharedPath,caret=caret,closeRequest=closeRequest,closeState=closeState};
@@ -1677,7 +1816,10 @@ namespace Parallex {
         }
         void Release(bool preservePointerCopy=false) {
             lock(inputLock) {
-                if(!preservePointerCopy) pointerClipboardId=null;
+                if(!preservePointerCopy) {
+                    nativeCopies.Cancel(pointerClipboardId);
+                    pointerClipboardId=null;
+                }
                 foreach(var k in pressed) Native.Key(k,false); pressed.Clear();
                 foreach(var b in buttons.Keys) Native.Mouse(b=="right"?16u:4u,0); buttons.Clear();
             }
@@ -1706,20 +1848,20 @@ namespace Parallex {
             pointerClipboardId=null;
             Guid parsed;
             if(displayed!=main || !Guid.TryParseExact(id,"D",out parsed)) return;
+            ObserveNativeCopy();
             pointerClipboardWindow=main;
             pointerClipboardDirect=direct;
-            pointerClipboardSequence=Native.GetClipboardSequenceNumber();
             pointerClipboardUntil=DateTime.UtcNow.AddSeconds(2);
             pointerClipboardId=id;
+            nativeCopies.Watch(id,main,Native.Pid(main),Native.GetClipboardSequenceNumber(),pointerClipboardUntil,layout.Layers.Count>1);
         }
         void PollPointerClipboard() {
             if(pointerClipboardId==null) return;
-            if(main!=pointerClipboardWindow || displayed!=main || DateTime.UtcNow>pointerClipboardUntil ||
-                    !LiveSurface(Native.GetForegroundWindow())) {
+            if(main!=pointerClipboardWindow || displayed!=main || DateTime.UtcNow>pointerClipboardUntil) {
                 pointerClipboardId=null;
                 return;
             }
-            if(TryPublishClipboard(pointerClipboardId,pointerClipboardSequence,pointerClipboardWindow,pointerClipboardDirect,true))
+            if(TryPublishClipboard(pointerClipboardId,pointerClipboardWindow,pointerClipboardDirect,true))
                 pointerClipboardId=null;
         }
         static readonly object inputLock=new object();
@@ -1752,6 +1894,16 @@ namespace Parallex {
             var fg=Native.GetForegroundWindow();
             if(LiveSurface(fg) && Native.IsWindowEnabled(fg)) return true;
             if(passive || Owned(fg) || !Owned(displayed) || !Native.IsWindowEnabled(displayed)) return false;
+            // Snapshot a source viewer's copy before a different document takes focus.
+            lock(inputLock) {
+                ObserveNativeCopy();
+                // The source app handles the injected shortcut/menu click on its
+                // own UI thread. Give a just-issued command time to take effect.
+                while(nativeCopies.AwaitingFocusChange(fg,DateTime.UtcNow) && Native.GetForegroundWindow()==fg) {
+                    Thread.Sleep(8); ObserveNativeCopy();
+                }
+                nativeCopies.LeaveForeground(fg);
+            }
             Native.SetForegroundWindow(displayed);
             if(Native.GetForegroundWindow()!=displayed && fg!=IntPtr.Zero) {
                 uint other; uint foregroundThread=Native.GetWindowThreadProcessId(fg,out other);
@@ -1768,7 +1920,13 @@ namespace Parallex {
                 Native.Bounds(root)==layout.Rectangles[root];
         }
         void Dispatch(ViewEvent e,FrameLayout source) {
-            if(e.type!="mouse" || e.action=="down") pointerClipboardId=null;
+            bool awaitingNativePaste=e.type=="paste" && e.clip==null;
+            if(!awaitingNativePaste && (e.type!="mouse" || e.action=="down")) nativeCopies.NewInput();
+            if(pointerClipboardId!=null && (e.type!="mouse" || e.action=="down")) {
+                ObserveNativeCopy();
+                nativeCopies.Cancel(pointerClipboardId);
+                pointerClipboardId=null;
+            }
             // Always balance events actually pressed by this session, including
             // after their originating frame has fallen out of the history.
             if(e.type=="key" && !e.down) {
@@ -1794,6 +1952,7 @@ namespace Parallex {
                 IntPtr root; Native.Pt screen;
                 if(!source.TryPointerTarget(layout,e.x,e.y,out screen,out root)) return;
                 if(!Focus(stale || (e.action=="move" && buttons.Count==0))) return;
+                nativeCopies.FocusInput(e,req.session,buttons.Count>0);
                 if(!PointerStillHits(screen,root)) return;
                 if(e.type=="zoom" && (req.family=="hwp" || root!=main || displayed!=main || e.delta==0 ||
                     e.delta < -600 || e.delta > 600 || e.delta%120!=0)) return;
@@ -1815,7 +1974,17 @@ namespace Parallex {
                 }
                 return;
             }
-            if((stale && !source.Layers.SequenceEqual(layout.Layers)) || !Focus(stale)) return;
+            if(stale && !source.Layers.SequenceEqual(layout.Layers)) return;
+            // A paste can reach this worker before Ctrl+C reaches the source
+            // worker. Leave the foreground alone until the requested copy exists.
+            if(awaitingNativePaste) {
+                Guid id;
+                if(Guid.TryParseExact(e.origin,"D",out id) && WaitForNativeCopy(e) && Focus(stale))
+                    PasteNativeCopy(e.origin);
+                return;
+            }
+            if(!Focus(stale)) return;
+            nativeCopies.FocusInput(e,req.session);
             if(e.type=="key" && e.down && e.vk>=1 && e.vk<=254 && e.vk!=91 && e.vk!=92) {
                 if((e.vk==78 && (pressed.Contains(18) || pressed.Contains(17))) || e.vk==13 || e.vk==32) ArmNewDocument();
                 lastKeyboard=DateTime.UtcNow; Native.Key(e.vk,true); pressed.Add(e.vk);
@@ -1831,7 +2000,6 @@ namespace Parallex {
 
         string pendingCopy;
         IntPtr copyWindow;
-        uint previousCopy;
         bool keyboardClipboardDirect;
         readonly Stopwatch copyWait=new Stopwatch();
 
@@ -1840,19 +2008,53 @@ namespace Parallex {
             public Dictionary<string,object> Header;
             public byte[] Packet;
         }
-        // Every view in this guest shares one Windows clipboard. A round trip
-        // from the Mac may reuse its original OLE object (e.g. Excel formulas)
-        // only while this exact copy still owns the same Windows generation.
-        sealed class NativeCopy {
-            public string Id;
-            public uint Sequence;
+        static readonly NativeClipboardCopies nativeCopies=new NativeClipboardCopies();
+
+        // The gesture must have been delivered to the clipboard owner's application
+        // while that exact document was in front. All calls use inputLock.
+        static void ObserveNativeCopy() {
+            if(!nativeCopies.Watching) return;
+            var foreground=Native.GetForegroundWindow();
+            uint sequence=Native.GetClipboardSequenceNumber();
+            var owner=Native.GetClipboardOwner();
+            if(owner!=IntPtr.Zero && Native.CountClipboardFormats()>0 &&
+                sequence==Native.GetClipboardSequenceNumber() && foreground==Native.GetForegroundWindow())
+                nativeCopies.Observe(foreground,owner,Native.Pid(owner),sequence,DateTime.UtcNow,Native.LastInputTime());
         }
-        static volatile NativeCopy nativeCopy;
+        static bool CurrentNativeCopy(string id) {
+            if(!nativeCopies.Confirmed(id)) return false;
+            uint before=Native.GetClipboardSequenceNumber();
+            return nativeCopies.Matches(id,before,Native.GetClipboardOwner()) && before==Native.GetClipboardSequenceNumber();
+        }
+        bool WaitForNativeCopy(ViewEvent paste) {
+            var wait=Stopwatch.StartNew();
+            int timeout;
+            var intent=nativeCopies.BeginPaste(paste,req.session,out timeout);
+            try {
+                while(!stopping && nativeCopies.WaitingPaste==intent && wait.ElapsedMilliseconds<timeout) {
+                    ObserveNativeCopy();
+                    if(CurrentNativeCopy(paste.origin)) return true;
+                    if(nativeCopies.Abandoned(paste.origin) ||
+                        (nativeCopies.Confirmed(paste.origin) && !nativeCopies.MayVerifyRender(paste.origin,ClipboardSample.Read()))) return false;
+                    // Release the shared input lock so the source can dispatch Ctrl+C.
+                    Monitor.Wait(inputLock,15);
+                }
+                return false;
+            } finally {
+                nativeCopies.EndPaste(paste);
+            }
+        }
+        bool PasteNativeCopy(string id) {
+            if(!LiveSurface(Native.GetForegroundWindow()) || !CurrentNativeCopy(id)) return false;
+            nativeCopies.NewInput();
+            Native.Key(17,true); Native.Key(86,true); Native.Key(86,false); Native.Key(17,false);
+            return true;
+        }
         ClipboardReply lastDirectCopy;
         DateTime recoverClipboardUntil;
 
         void PublishClipboardFile(ClipboardReply reply) {
-            OfficeClipboard.WritePacket(reply.Path,reply.Packet);
+            if(reply.Packet!=null) OfficeClipboard.WritePacket(reply.Path,reply.Packet);
             var socket=link;
             if(socket!=null && socket.Open && socket.TryWriteClipboard(reply.Header,null)) return;
             // The atomically committed packet is sufficient for clients polling
@@ -1867,27 +2069,39 @@ namespace Parallex {
                 lastDirectCopy=null;
             }
         }
-        bool TryPublishClipboard(string id,uint previousSequence,IntPtr expectedWindow,bool direct,bool pointerGesture=false) {
-            if(expectedWindow==IntPtr.Zero || displayed!=expectedWindow || Native.GetForegroundWindow()!=expectedWindow) return false;
-            uint current=Native.GetClipboardSequenceNumber();
-            if(current==previousSequence || current==0) return false;
-            var owner=Native.GetClipboardOwner();
-            if(owner==IntPtr.Zero || Native.Pid(owner)!=Native.Pid(main)) return false;
-            OfficeClipboard content;
-            try { content=OfficeClipboard.Capture(Clipboard.GetDataObject()); }
-            catch(ExternalException) { return false; } // OLE clipboard is busy or rendering the offered format.
-            if(content==null || Native.GetClipboardSequenceNumber()!=current || Native.GetClipboardOwner()!=owner ||
-               Native.GetForegroundWindow()!=expectedWindow) return false;
+        bool TryPublishClipboard(string id,IntPtr expectedWindow,bool direct,bool pointerGesture=false) {
+            if(expectedWindow==IntPtr.Zero || displayed!=expectedWindow) return false;
+            ClipboardSample before;
+            lock(inputLock) {
+                ObserveNativeCopy();
+                before=ClipboardSample.Read();
+                if(!nativeCopies.CanRead(id,before)) {
+                    if(!LiveSurface(Native.GetForegroundWindow())) nativeCopies.Cancel(id);
+                    return false;
+                }
+            }
+            byte[] packet=null;
+            bool complete=false;
+            try {
+                var clipboard=Clipboard.GetDataObject();
+                if(clipboard!=null) {
+                    var content=OfficeClipboard.Capture(clipboard);
+                    if(content!=null) packet=content.Packet();
+                    complete=true;
+                }
+            } catch(ExternalException) { } // Office may still be rendering.
+              catch(InvalidDataException) { complete=true; } // Over the wire limit; preserve the native object.
+            lock(inputLock) { if(!nativeCopies.FinishRead(id,before,ClipboardSample.Read(),complete)) return false; }
             string path=OfficeClipboard.Location(dir,"out",id);
             if(path==null) return false;
-            nativeCopy=new NativeCopy { Id=id, Sequence=current };
             var response=new Dictionary<string,object> {{"type","clipboard"},{"seq",++seq},{"clip",id}};
             if(pointerGesture) response.Add("gesture",id);
-            var reply=new ClipboardReply { Path=path, Header=response, Packet=content.Packet() };
+            if(packet==null) response.Add("nativeOnly",true);
+            var reply=new ClipboardReply { Path=path, Header=response, Packet=packet };
             lastDirectCopy=null;
             var socket=link;
             if(direct && socket!=null && socket.Open) {
-                response.Add("directClip",true);
+                if(packet!=null) response.Add("directClip",true);
                 bool sent=socket.TryWriteClipboard(response,reply.Packet);
                 response.Remove("directClip");
                 if(sent) {
@@ -1903,14 +2117,16 @@ namespace Parallex {
         }
         void PollClipboardCopy() {
             if(pendingCopy==null) return;
-            if(copyWait.ElapsedMilliseconds>=5000 || copyWindow!=displayed || Native.GetForegroundWindow()!=copyWindow ||
-               TryPublishClipboard(pendingCopy,previousCopy,copyWindow,keyboardClipboardDirect)) pendingCopy=null;
+            if(copyWait.ElapsedMilliseconds>=5000 || copyWindow!=displayed ||
+               TryPublishClipboard(pendingCopy,copyWindow,keyboardClipboardDirect)) pendingCopy=null;
         }
         void CopyClipboard(ViewEvent e) {
+            ObserveNativeCopy();
             uint old=Native.GetClipboardSequenceNumber();
             Native.Key(17,true); Native.Key(67,true); Native.Key(67,false); Native.Key(17,false);
             if(OfficeClipboard.Location(dir,"out",e.clip)!=null) {
-                pendingCopy=e.clip; previousCopy=old; copyWindow=displayed; copyWait.Restart();
+                pendingCopy=e.clip; copyWindow=displayed; copyWait.Restart();
+                nativeCopies.Watch(e.clip,copyWindow,Native.Pid(copyWindow),old,DateTime.UtcNow.AddSeconds(5),true);
                 keyboardClipboardDirect=e.directClip;
                 return;
             }
@@ -1927,6 +2143,8 @@ namespace Parallex {
             string path=OfficeClipboard.Location(dir,"in",e.clip);
             if(path==null) return;
             try {
+                bool drop=e.type=="dropImage";
+                if(!drop && PasteNativeCopy(e.origin)) return;
                 OfficeClipboard content=null;
                 // The direct command can arrive before Windows' shared drive sees the new file.
                 for(int attempt=0;attempt<8;attempt++) {
@@ -1937,14 +2155,10 @@ namespace Parallex {
                     }
                 }
                 if(content==null || !Focus(stale)) return;
-                bool drop=e.type=="dropImage";
                 IntPtr root=IntPtr.Zero; Native.Pt pt=new Native.Pt();
                 if(drop && (displayed!=main || !source.TryPointerTarget(layout,e.x,e.y,out pt,out root) ||
                     root!=main || !PointerStillHits(pt,root))) return;
-                var original=nativeCopy;
-                bool reuse=!drop && original!=null && original.Id==e.origin &&
-                    original.Sequence==Native.GetClipboardSequenceNumber();
-                if((!reuse && !content.Install(drop)) || !LiveSurface(Native.GetForegroundWindow())) return;
+                if(!content.Install(drop) || !LiveSurface(Native.GetForegroundWindow())) return;
                 if(drop) {
                     if(!PointerStillHits(pt,root)) return;
                     Native.SetCursorPos(pt.x,pt.y); Native.Mouse(2u,0); Native.Mouse(4u,0);

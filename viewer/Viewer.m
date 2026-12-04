@@ -35,6 +35,7 @@ static NSDictionary *keyEvent(NSInteger vk, BOOL down) {
 @property(strong) NSNumber *clipSeq;
 @property(assign) BOOL awaitingCopy;
 @property(assign) BOOL officeClipboard;
+@property(assign) BOOL nativeClipboardPaste;
 @property(assign) NSInteger copyBoardChange;
 @property(assign) NSInteger copyEarlyEmptyChange;
 @property(copy) NSString *keyboardPlainPreview;
@@ -50,6 +51,7 @@ static NSDictionary *keyEvent(NSInteger vk, BOOL down) {
 @property(copy) NSData *publishedClipboardPacket;
 @property(copy) NSString *publishedClipboardID;
 @property(assign) NSInteger publishedClipboardChange;
+@property(assign) NSTimeInterval publishedCopyStarted;
 @property(assign) NSTimeInterval clipboardEchoDeadline;
 @property(assign) NSTimeInterval clipboardEchoObservedAt;
 @property(assign) NSInteger clipboardEchoObservedChange;
@@ -278,7 +280,8 @@ static NSDictionary *keyEvent(NSInteger vk, BOOL down) {
         NSDate *modified=nil;
         [frameURL getResourceValue:&modified forKey:NSURLContentModificationDateKey error:nil];
         [self showFrame:f image:nil stale:!modified || modified.timeIntervalSinceNow < -12];
-        if (self.awaitingCopy && !self.clipboardRequestID) [self acceptClipboard:readJSON([self child:@"clipboard.json"])];
+        if (self.awaitingCopy || (self.nativeClipboardPaste && self.pointerClipboardID))
+            [self acceptClipboard:readJSON([self child:@"clipboard.json"])];
     }
     [self pollClipboard:now];
     [self flushInput];
@@ -329,6 +332,61 @@ static NSDictionary *keyEvent(NSInteger vk, BOOL down) {
     [self showFrame:nil image:nil stale:YES];
 }
 - (NSPasteboard *)officePasteboard { return NSPasteboard.generalPasteboard; }
+- (NSPasteboard *)viewerCopyPasteboard { return [NSPasteboard pasteboardWithName:@"local.parallex.office.viewer-copy"]; }
+// Each document is a separate Mac process. Share the guest copy ID without
+// replacing Mac clipboard data while Office renders the selection.
+- (void)recordViewerCopy:(NSString *)identifier generation:(NSInteger)generation started:(NSTimeInterval)started
+               confirmed:(BOOL)confirmed empty:(BOOL)empty {
+    NSString *root=self.session.URLByDeletingLastPathComponent.path;
+    if (!root || !childUUID(identifier)) return;
+    NSPasteboard *board=self.viewerCopyPasteboard;
+    NSDictionary *previous=[board propertyListForType:officeClipboardOrigin];
+    if ([previous isKindOfClass:NSDictionary.class]) {
+        if ([previous[@"started"] isKindOfClass:NSNumber.class] && [previous[@"started"] doubleValue]>started) return;
+        if ([previous[@"id"] isEqual:identifier] && [previous[@"generation"] isEqual:@(generation)] &&
+            [previous[@"empty"] isEqual:@YES]) empty=YES;
+    }
+    NSDictionary *copy=@{@"root":root, @"source":self.session.lastPathComponent, @"id":identifier, @"generation":@(generation),
+                         @"started":@(started), @"confirmed":@(confirmed), @"empty":@(empty)};
+    if ([copy isEqual:previous]) return;
+    NSPasteboardItem *item=[NSPasteboardItem new];
+    [item setPropertyList:copy forType:officeClipboardOrigin];
+    [board clearContents];
+    [board writeObjects:@[item]];
+}
+- (BOOL)viewerCopySuperseded:(NSString *)identifier started:(NSTimeInterval)started {
+    if (!self.nativeClipboardPaste) return NO;
+    NSDictionary *other=[self.viewerCopyPasteboard propertyListForType:officeClipboardOrigin];
+    return [other isKindOfClass:NSDictionary.class] && ![other[@"id"] isEqual:identifier] &&
+        [other[@"started"] isKindOfClass:NSNumber.class] && [other[@"started"] doubleValue]>started;
+}
+- (NSDictionary *)viewerPasteAtGeneration:(NSInteger)generation emptyPreview:(BOOL)emptyPreview {
+    NSDictionary *copy=[self.viewerCopyPasteboard propertyListForType:officeClipboardOrigin];
+    if (![copy isKindOfClass:NSDictionary.class] || !childUUID(copy[@"id"]) || !childUUID(copy[@"source"]) ||
+        ![copy[@"started"] isKindOfClass:NSNumber.class] ||
+        ![copy[@"generation"] isKindOfClass:NSNumber.class] ||
+        ![self.session.URLByDeletingLastPathComponent.path isEqual:copy[@"root"]]) return nil;
+    BOOL source=[copy[@"source"] isEqual:self.session.lastPathComponent];
+    BOOL confirmed=[copy[@"confirmed"] isEqual:@YES];
+    NSTimeInterval age=NSProcessInfo.processInfo.systemUptime-[copy[@"started"] doubleValue];
+    NSInteger recorded=[copy[@"generation"] integerValue];
+    if (generation!=recorded) {
+        // SPICE can advertise Excel text and bitmap previews and clear both
+        // between ticks or after publishing Office's response. An empty Mac
+        // board has no portable fallback. Windows still verifies its current
+        // clipboard owner and generation when a peer uses this copy ID.
+        NSArray *types=self.officePasteboard.types;
+        if (source || generation<recorded || (!confirmed && (age<0 || age>=1)) ||
+            (!emptyPreview && (!types || types.count)) || self.officePasteboard.changeCount!=generation) return nil;
+    } else {
+        // An owner can fill an empty pasteboard without another changeCount bump.
+        if ([copy[@"empty"] isEqual:@YES] && self.officePasteboard.types.count && !emptyPreview) return nil;
+        // Copy with no selection can leave the old clipboard intact. Within its
+        // source window keep normal paste semantics until Windows confirms a copy.
+        if (!confirmed && (source || age<0 || age>=5)) return nil;
+    }
+    return @{@"type":@"paste", @"origin":copy[@"id"], @"copySession":copy[@"source"]};
+}
 - (BOOL)clipboardViewerActive { return NSApp.active; }
 - (NSString *)beginPointerClipboardGesture {
     self.pointerClipboardID=nil;
@@ -416,6 +474,10 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
     BOOL image=((const uint8_t *)data.bytes)[4]==ClipPNG;
     NSTimeInterval now=NSProcessInfo.processInfo.systemUptime;
     NSTimeInterval started=[identifier isEqual:self.pointerClipboardID] ? self.pointerCopyDeadline-5 : self.copyTime;
+    if ([self viewerCopySuperseded:identifier started:started]) {
+        [NSFileManager.defaultManager removeItemAtURL:file error:nil];
+        return YES;
+    }
     // Excel cells and PowerPoint text also offer a bitmap of the selection.
     // SPICE may clear the Mac pasteboard while translating that preview.
     BOOL preview=image || self.officeTextPreview;
@@ -428,9 +490,12 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
         before!=originalChange && now-started<1 && samePlainClipboard(data,board,before);
     if (preview && earlyEmpty>=0 && before!=originalChange && !clearedWhileCopying && !plainEcho && now-started<=0.6) return NO;
     if ((before==originalChange || clearedWhileCopying || plainEcho) && publishClipboardPacket(data,board,identifier)) {
+        if (self.nativeClipboardPaste)
+            [self recordViewerCopy:identifier generation:before started:started confirmed:YES empty:NO];
         self.publishedClipboardPacket=preview ? data : nil;
         self.publishedClipboardID=preview ? identifier : nil;
         self.publishedClipboardChange=board.changeCount;
+        self.publishedCopyStarted=started;
         self.clipboardEchoObservedAt=0;
         self.clipboardEchoObservedChange=board.changeCount;
         self.clipboardEchoMatchedText=NO;
@@ -440,6 +505,10 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
         // copy mustn't prevent that later selection from replacing this one.
         if ([identifier isEqual:self.clipboardRequestID] && self.pointerClipboardID && self.pointerBoardChange==originalChange)
             self.pointerBoardChange=board.changeCount;
+    } else if (self.nativeClipboardPaste && (boardIsEmptyAt(board,before) || emptyTextPreview(board,before))) {
+        // Keep the authenticated Windows object available to another viewer
+        // even when the public projection never stabilizes enough to publish.
+        [self recordViewerCopy:identifier generation:before started:started confirmed:YES empty:YES];
     }
     [NSFileManager.defaultManager removeItemAtURL:file error:nil];
     return YES;
@@ -450,20 +519,27 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
     NSInteger change=board.changeCount;
     if (now<=self.clipboardEchoDeadline && change==self.publishedClipboardChange) return;
     if (now<=self.clipboardEchoDeadline && change>self.publishedClipboardChange) {
+        if ([self viewerCopySuperseded:self.publishedClipboardID started:self.publishedCopyStarted]) {
+            self.publishedClipboardPacket=nil;
+            return;
+        }
         BOOL empty=boardIsEmptyAt(board,change);
         BOOL plain=self.officeTextPreview && samePlainClipboard(self.publishedClipboardPacket,board,change);
         if (self.clipboardEchoObservedChange!=change) {
             self.clipboardEchoObservedChange=change;
             self.clipboardEchoObservedAt=now;
         }
-        if ((plain || self.clipboardEchoMatchedText) && !self.clipboardViewerActive) {
-            self.publishedClipboardPacket=nil;
+        BOOL knownClear=empty && (change==self.publishedClipboardChange+1 || self.clipboardEchoMatchedText);
+        if (self.nativeClipboardPaste && knownClear)
+            [self recordViewerCopy:self.publishedClipboardID generation:change started:self.publishedCopyStarted confirmed:YES empty:YES];
+        if (plain) self.clipboardEchoMatchedText=YES;
+        if (self.clipboardEchoMatchedText && !self.clipboardViewerActive) {
+            // Leave another Mac app's clipboard alone. SPICE can still clear
+            // several transient representations before the destination pastes.
+            if (!self.nativeClipboardPaste || (!plain && !empty && !bitmapPreview(board,change)))
+                self.publishedClipboardPacket=nil;
             return;
         }
-        if (plain) {
-            self.clipboardEchoMatchedText=YES;
-        }
-        BOOL knownClear=empty && (change==self.publishedClipboardChange+1 || self.clipboardEchoMatchedText);
         if (!plain && !knownClear) {
             // A late matching text preview can be followed by a bitmap and a
             // final clear. Never replace the bitmap while it is on the board.
@@ -482,8 +558,12 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
     self.publishedClipboardPacket=nil;
 }
 - (void)observePendingClipboard:(NSTimeInterval)now {
-    if (self.awaitingCopy && self.clipboardRequestID)
+    if (self.awaitingCopy && self.clipboardRequestID) {
+        NSInteger prior=self.copyEarlyEmptyChange;
         self.copyEarlyEmptyChange=observeEarlyClear(self.officePasteboard,self.copyBoardChange,self.copyEarlyEmptyChange,now-self.copyTime<=0.6,self.officeTextPreview ? &_keyboardPlainPreview : NULL);
+        if (self.nativeClipboardPaste && self.copyEarlyEmptyChange!=prior && self.copyEarlyEmptyChange>self.copyBoardChange)
+            [self recordViewerCopy:self.clipboardRequestID generation:self.copyEarlyEmptyChange started:self.copyTime confirmed:NO empty:YES];
+    }
     if (self.pointerClipboardID)
         self.pointerEarlyEmptyChange=observeEarlyClear(self.officePasteboard,self.pointerBoardChange,self.pointerEarlyEmptyChange,
             now<=self.pointerCopyDeadline-4.4,self.officeTextPreview ? &_pointerPlainPreview : NULL);
@@ -540,6 +620,25 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
         BOOL matches=clip[@"gesture"] ? ([self.pointerClipboardID isEqual:clip[@"gesture"]] && [self.pointerClipboardID isEqual:clip[@"clip"]]) :
             (self.awaitingCopy && [self.clipboardRequestID isEqual:clip[@"clip"]]);
         if (matches) {
+            if ([clip[@"nativeOnly"] isEqual:@YES]) {
+                BOOL pointer=clip[@"gesture"]!=nil;
+                [self observePendingClipboard:NSProcessInfo.processInfo.systemUptime];
+                NSInteger generation=pointer ? self.pointerBoardChange : self.copyBoardChange;
+                NSInteger current=self.officePasteboard.changeCount;
+                if (current==generation || boardIsEmptyAt(self.officePasteboard,current) || emptyTextPreview(self.officePasteboard,current))
+                    [self recordViewerCopy:clip[@"clip"] generation:current
+                                   started:pointer ? self.pointerCopyDeadline-5 : self.copyTime
+                                 confirmed:YES empty:current!=generation || self.officePasteboard.types.count==0];
+                if (pointer) {
+                    self.pointerClipboardID=nil;
+                    self.pointerCopyPacket=nil;
+                } else {
+                    self.awaitingCopy=NO;
+                    self.clipboardRequestID=nil;
+                    self.keyboardCopyPacket=nil;
+                }
+                return;
+            }
             NSData *packet=clip[@"packet"];
             if ([packet isKindOfClass:NSData.class] && completeClipboardPacket(packet)) {
                 if (clip[@"gesture"]) self.pointerCopyPacket=packet;
@@ -566,7 +665,10 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
 }
 - (void)showFrame:(NSDictionary *)f image:(NSImage *)image stale:(BOOL)stale {
     NSTimeInterval now=NSProcessInfo.processInfo.systemUptime;
-    if (!stale && f) self.officeClipboard=[f[@"officeClipboard"] isEqual:@YES];
+    if (!stale && f) {
+        self.officeClipboard=[f[@"officeClipboard"] isEqual:@YES];
+        self.nativeClipboardPaste=[f[@"nativeClipboardPaste"] isEqual:@YES];
+    }
     if (!stale && [f[@"documentEnded"] isEqual:@YES] &&
         (self.nativeDocumentWindow || [self.session.lastPathComponent isEqual:f[@"endedSession"]])) {
         [self closeConfirmedDocument];
@@ -936,10 +1038,30 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
 - (void)paste:(id)sender {
     NSPasteboard *board=self.officePasteboard;
     if (self.officeClipboard && !self.dialogFrame) {
-        NSInteger generation=board.changeCount;
-        NSString *origin=[board stringForType:officeClipboardOrigin];
-        NSData *packet=packetFromPasteboard(board,[self.documentFamily isEqual:@"excel"]);
-        if (board.changeCount!=generation || ![self pastePacket:packet dropAt:nil origin:origin]) NSBeep();
+        if (!self.token || self.waitingToClose || self.confirmationVisible) return;
+        // Read one stable generation. SPICE can replace a preview during a
+        // pasteboard read, so retry only before dispatching any guest input.
+        for (int attempt=0; attempt<3; attempt++) {
+            NSInteger generation=board.changeCount;
+            NSDictionary *native=self.nativeClipboardPaste ? [self viewerPasteAtGeneration:generation emptyPreview:NO] : nil;
+            if (!native) {
+                NSString *origin=[board stringForType:officeClipboardOrigin];
+                NSData *packet=packetFromPasteboard(board,[self.documentFamily isEqual:@"excel"]);
+                if (board.changeCount!=generation) continue;
+                if ([self pastePacket:packet dropAt:nil origin:origin]) return;
+                if (!packet && !origin && self.nativeClipboardPaste && emptyTextPreview(board,generation))
+                    native=[self viewerPasteAtGeneration:generation emptyPreview:YES];
+                else if (self.nativeClipboardPaste && childUUID(origin))
+                    native=@{@"type":@"paste", @"origin":origin};
+            }
+            if (board.changeCount!=generation) continue;
+            if (native) {
+                [self queueEvents:@[native]];
+                return;
+            }
+            break;
+        }
+        NSBeep();
         return;
     }
     NSString *text = [board stringForType:NSPasteboardTypeString];
@@ -995,6 +1117,9 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
     self.clipboardRequestID=self.officeClipboard ? NSUUID.UUID.UUIDString : nil;
     self.copyTime = NSProcessInfo.processInfo.systemUptime;
     self.awaitingCopy = YES;
+    if (self.nativeClipboardPaste && self.token && !self.dialogFrame && !self.confirmationVisible && !self.waitingToClose)
+        [self recordViewerCopy:self.clipboardRequestID generation:self.copyBoardChange started:self.copyTime
+                     confirmed:NO empty:self.officePasteboard.types.count==0];
     if (self.clipboardRequestID) [self startClipboardPreviewSampler];
     NSMutableDictionary *event=[@{@"type":@"copy"} mutableCopy];
     event[@"clip"]=self.clipboardRequestID;

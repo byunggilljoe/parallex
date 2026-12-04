@@ -241,12 +241,14 @@ static NSEvent *pointer(NSEventType type, NSEventModifierFlags flags) {
         timestamp:0 windowNumber:0 context:nil eventNumber:1 clickCount:1 pressure:1];
 }
 
-@interface ClipboardProbe : DocumentView
+@interface ClipboardProbe : InputProbe
 @property(strong) NSPasteboard *testBoard;
+@property(strong) NSPasteboard *testViewerBoard;
 @property(assign) BOOL anotherAppActive;
 @end
 @implementation ClipboardProbe
 - (NSPasteboard *)officePasteboard { return self.testBoard; }
+- (NSPasteboard *)viewerCopyPasteboard { return self.testViewerBoard; }
 - (BOOL)clipboardViewerActive { return !self.anotherAppActive; }
 @end
 
@@ -255,6 +257,172 @@ static NSData *sampleClipboardPNG(void) {
         bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
     memset(rep.bitmapData,0xCC,rep.bytesPerRow*rep.pixelsHigh);
     return [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+}
+
+// A nil fallback expects a native-only event; otherwise verify the actual
+// packet in the receiving document's session, including its format and bytes.
+static BOOL checkPeerPaste(ClipboardProbe *destination, NSString *origin, NSData *fallback) {
+    [destination.recorded removeAllObjects];
+    [destination paste:nil];
+    NSDictionary *event=destination.recorded.firstObject;
+    if (destination.recorded.count!=1 || ![event[@"type"] isEqual:@"paste"] ||
+        (origin ? ![event[@"origin"] isEqual:origin] : event[@"origin"]!=nil)) return NO;
+    if (!fallback) return !event[@"clip"];
+    NSURL *file=clipFile(destination.session,@"in",event[@"clip"]);
+    return [readClipFile(file,clipLimit+13) isEqual:fallback];
+}
+
+static BOOL checkPeerClipboard(void) {
+    NSPasteboard *general=[NSPasteboard pasteboardWithUniqueName], *peer=[NSPasteboard pasteboardWithUniqueName];
+    NSURL *temp=[NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString]];
+    ClipboardProbe *source=[ClipboardProbe new], *target=[ClipboardProbe new], *otherVM=[ClipboardProbe new];
+    NSFileManager *fm=NSFileManager.defaultManager;
+    @try {
+        for (ClipboardProbe *view in @[source,target,otherVM]) {
+            NSURL *root=[temp URLByAppendingPathComponent:view==otherVM ? @"other/Parallex View" : @"local/Parallex View"];
+            view.session=[root URLByAppendingPathComponent:NSUUID.UUID.UUIDString isDirectory:YES];
+            if (![fm createDirectoryAtURL:view.session withIntermediateDirectories:YES attributes:nil error:nil]) return NO;
+            view.testBoard=general; view.testViewerBoard=peer; view.recorded=[NSMutableArray array];
+            view.token=@"frame"; view.officeClipboard=YES; view.nativeClipboardPaste=YES;
+            view.documentFamily=view==source ? @"hwp" : @"word";
+        }
+        NSString *old=@"old Mac clipboard", *newer=@"새로 복사한 Mac 텍스트";
+        NSData *oldPacket=makeClipboardPacket(ClipPlain,old,nil), *newPacket=makeClipboardPacket(ClipPlain,newer,nil);
+        [general setString:old forType:NSPasteboardTypeString];
+        source.nativeClipboardPaste=NO;
+        [source copy:nil];
+        if (!checkPeerPaste(target,nil,oldPacket)) return NO;
+        source.nativeClipboardPaste=YES;
+        [source copy:nil];
+        NSString *request=source.recorded.lastObject[@"clip"];
+        if (!childUUID(request) || ![request isEqual:source.clipboardRequestID] ||
+            !checkPeerPaste(target,request,nil) || ![target.recorded.lastObject[@"copySession"] isEqual:source.session.lastPathComponent] ||
+            !checkPeerPaste(target,request,nil)) return NO;
+        // Copy with no selection may never generate a guest response. Paste
+        // in the same document must still use the previous Mac clipboard.
+        if (!checkPeerPaste(source,nil,oldPacket)) return NO;
+        if (!checkPeerPaste(otherVM,nil,oldPacket)) return NO;
+        target.nativeClipboardPaste=NO;
+        if (!checkPeerPaste(target,nil,oldPacket)) return NO;
+        target.nativeClipboardPaste=YES;
+        [general clearContents];
+        [source pollClipboard:NSProcessInfo.processInfo.systemUptime];
+        if (!checkPeerPaste(target,request,nil)) return NO;
+        // An app can finish writing after the source observes the clear, with
+        // no further changeCount increment from the pasteboard server.
+        [general setString:newer forType:NSPasteboardTypeString];
+        if (!checkPeerPaste(target,nil,newPacket)) return NO;
+
+        // The receiving process can see SPICE clear the Mac board before the
+        // copying process gets another run-loop turn to observe that change.
+        for (NSNumber *startedEmpty in @[@NO,@YES]) {
+            NSData *macPNG=sampleClipboardPNG();
+            [general clearContents];
+            if (!startedEmpty.boolValue) [general setString:old forType:NSPasteboardTypeString];
+            [source copy:nil];
+            request=source.clipboardRequestID;
+            [general clearContents];
+            if (!startedEmpty.boolValue) {
+                [general setString:@"preview" forType:NSPasteboardTypeString];
+                [general clearContents]; [general setData:macPNG forType:NSPasteboardTypePNG];
+                [general clearContents]; [general clearContents];
+            }
+            if (!checkPeerPaste(target,request,nil)) return NO;
+            // A real, newer Mac image can follow either clear in this same generation.
+            [general setData:macPNG forType:NSPasteboardTypePNG];
+            if (!checkPeerPaste(target,nil,makeClipboardPacket(ClipPNG,nil,macPNG))) return NO;
+        }
+
+        // SPICE can declare the plain-text format before it supplies any bytes.
+        [source copy:nil];
+        request=source.clipboardRequestID;
+        [general declareTypes:@[NSPasteboardTypeString] owner:nil];
+        NSInteger declared=general.changeCount;
+        if (![general.types containsObject:NSPasteboardTypeString] || [general dataForType:NSPasteboardTypeString].length ||
+            !checkPeerPaste(target,request,nil)) return NO;
+        [general setString:newer forType:NSPasteboardTypeString];
+        if (general.changeCount!=declared || !checkPeerPaste(target,nil,newPacket)) return NO;
+        [general declareTypes:@[NSPasteboardTypeFileURL] owner:nil];
+        [general setString:@"file:///tmp/parallex-clipboard.txt" forType:NSPasteboardTypeFileURL];
+        [target.recorded removeAllObjects];
+        [target paste:nil];
+        if (target.recorded.count) return NO;
+
+        NSData *rtf=[@"{\\rtf1\\ansi{\\b Peer}}" dataUsingEncoding:NSASCIIStringEncoding];
+        NSData *rich=makeClipboardPacket(ClipRTF,@"Peer",rtf);
+        // Two document processes can start copies before either response arrives.
+        // An older response must not replace the pending newer copy.
+        [target copy:nil];
+        NSString *superseded=target.clipboardRequestID;
+        [source copy:nil];
+        request=source.clipboardRequestID;
+        NSInteger beforeReply=general.changeCount;
+        [target acceptClipboard:@{@"clip":superseded,@"packet":oldPacket}];
+        if (general.changeCount!=beforeReply || !checkPeerPaste(target,request,nil)) return NO;
+        [source acceptClipboard:@{@"clip":request,@"packet":rich}];
+        if (source.awaitingCopy || ![[general dataForType:NSPasteboardTypeRTF] isEqual:rtf] ||
+            !checkPeerPaste(target,request,rich)) return NO;
+        // Once the guest has confirmed the copy, loss of its public projection
+        // after the short provisional window must still allow a later paste.
+        [NSThread sleepForTimeInterval:1.05];
+        [general clearContents];
+        if (!checkPeerPaste(target,request,nil) || !checkPeerPaste(target,request,nil)) return NO;
+
+        // Menu copies are identified only after Windows reports a clipboard change.
+        NSString *gesture=[target beginPointerClipboardGesture];
+        if (!childUUID(gesture) || !checkPeerPaste(target,request,nil)) return NO;
+        NSData *png=sampleClipboardPNG();
+        NSData *picture=makeClipboardPacket(ClipPNG,nil,png);
+        [target acceptClipboard:@{@"clip":gesture,@"gesture":gesture,@"packet":picture}];
+        // The first real poll after the image preview grace period publishes it.
+        [NSThread sleepForTimeInterval:.21];
+        [target pollClipboard:NSProcessInfo.processInfo.systemUptime];
+        if (!checkPeerPaste(source,gesture,picture)) return NO;
+
+        // A new Mac copy that looks identical must no longer claim the guest's original.
+        [general clearContents]; [general setData:png forType:NSPasteboardTypePNG];
+        if (!checkPeerPaste(source,nil,picture)) return NO;
+
+        // A native-only Office object can be pasted repeatedly after a menu copy
+        // without putting a placeholder on the Mac clipboard.
+        gesture=[target beginPointerClipboardGesture];
+        beforeReply=general.changeCount;
+        [target acceptClipboard:@{@"clip":gesture,@"gesture":gesture,@"nativeOnly":@YES}];
+        if (target.pointerClipboardID || general.changeCount!=beforeReply ||
+            !checkPeerPaste(source,gesture,nil) || !checkPeerPaste(source,gesture,nil) ||
+            !checkPeerPaste(target,gesture,nil)) return NO;
+        [target copy:nil];
+        request=target.clipboardRequestID;
+        [general clearContents]; [general setString:newer forType:NSPasteboardTypeString];
+        [target acceptClipboard:@{@"clip":request,@"nativeOnly":@YES}];
+        if (target.awaitingCopy || !checkPeerPaste(source,nil,newPacket)) return NO;
+
+        source.documentFamily=@"excel";
+        for (NSNumber *alreadyInactive in @[@NO,@YES]) {
+            source.anotherAppActive=NO;
+            [source copy:nil];
+            request=source.clipboardRequestID;
+            [NSThread sleepForTimeInterval:.21];
+            [source acceptClipboard:@{@"clip":request,@"packet":rich}];
+            if (![[general stringForType:officeClipboardOrigin] isEqual:request]) return NO;
+
+            // SPICE replaces the exported selection with a matching text echo
+            // and then clears it. Focus may move before or after the echo.
+            NSTimeInterval now=NSProcessInfo.processInfo.systemUptime;
+            source.anotherAppActive=alreadyInactive.boolValue;
+            [general clearContents]; [general setString:@"Peer" forType:NSPasteboardTypeString];
+            [source pollClipboard:now];
+            source.anotherAppActive=YES;
+            [general clearContents];
+            [source pollClipboard:now+.05]; [source pollClipboard:now+.15];
+            if (general.types.count || !checkPeerPaste(target,request,nil)) return NO;
+            [general setString:newer forType:NSPasteboardTypeString];
+            if (!checkPeerPaste(target,nil,newPacket)) return NO;
+        }
+        return YES;
+    } @finally {
+        [general releaseGlobally]; [peer releaseGlobally]; [fm removeItemAtURL:temp error:nil];
+    }
 }
 
 static BOOL checkOfficeClipboard(void) {
@@ -531,6 +699,7 @@ int main(void) {
         if (!checkHangulInput()) { NSLog(@"Hangul gesture, caret and shortcut test failed"); return 1; }
         if (!checkChildDocuments()) { NSLog(@"Child document discovery test failed"); return 1; }
         if (!checkOfficeClipboard()) { NSLog(@"Native clipboard format or limit test failed"); return 1; }
+        if (!checkPeerClipboard()) { NSLog(@"Copying between viewer sessions failed"); return 1; }
         InputProbe *view = [InputProbe new];
         view.recorded = [NSMutableArray array];
         NSMutableAttributedString *composition = [[NSMutableAttributedString alloc] initWithString:@"한"];

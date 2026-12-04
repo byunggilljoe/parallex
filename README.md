@@ -54,7 +54,7 @@ After ⌘S, use the save-status menu to reveal the updated original in Finder.
 - **Open a file.** In Finder, choose **Open With → Parallex**, or press **⌘O** in Parallex Home. Pick an application in Home to start a new document. The open-window list brings a document forward even if you minimized it.
 - **Save back to the Mac.** Press **⌘S**. Files outside the shared folder, Word documents opened through Finder, and files larger than 50 MB use a Windows working copy. Parallex syncs saved changes back to the original Mac location. The save-status button in the title bar shows where a synced file was written.
 - **Save under a new name.** For a synced working copy, press **⌘⇧S** and save under the new name alongside the working file in Windows. The new copy appears next to the Mac original. If both systems edit the original independently, Parallex preserves the Windows version in a separate file.
-- **Copy and paste.** Use **⌘C / ⌘V** for text and images. When copying a picture from Hangul’s context menu, wait for the copy confirmation before pasting into a Mac app that accepts images.
+- **Copy and paste.** Use **⌘C / ⌘V** between document viewers connected to the same Windows VM to keep Excel formulas, formatted text, and pictures. You can also copy text and images between a viewer and a Mac app. When copying a picture from Hangul’s context menu, wait for the copy confirmation before pasting into a Mac app that accepts images.
 - **Manage power.** With automatic pausing enabled, Parallex waits one minute after the last document window closes, then checks for pending saves and transfers before pausing the VM. Opening another document resumes Windows. The switch is in Home under **Windows**.
 
 ## Choose a language
@@ -78,6 +78,6 @@ On an Apple Silicon Mac with Xcode Command Line Tools installed, run the followi
 ./scripts/package.sh # Build a fresh DMG and its .sha256 file in dist/
 ```
 
-To check a downloaded DMG, place it and the matching checksum file in the same folder and run `shasum -a 256 -c Parallex-0.3.1-arm64.dmg.sha256`. The minimum macOS version of a source-built package depends on the AppleScript runtime on the build Mac.
+To check a downloaded DMG, place it and the matching checksum file in the same folder and run `shasum -a 256 -c Parallex-0.3.2-arm64.dmg.sha256`. The minimum macOS version of a source-built package depends on the AppleScript runtime on the build Mac.
 
 For a Developer ID distribution, set `PARALLEX_SIGN_IDENTITY` to the certificate name. To also submit the DMG for notarization and staple the ticket, set `PARALLEX_NOTARY_PROFILE` to the name of a configured `notarytool` Keychain profile before running the packaging script. [Bundled template notices](resources/Template-Notices.txt)

@@ -111,14 +111,25 @@ static BOOL completeClipboardPacket(NSData *packet) {
     return p[4]!=ClipPNG || validClipPNGBytes(p+13+tl,bl);
 }
 static NSString *const officeClipboardOrigin=@"local.parallex.office.copy-id";
+static BOOL plainOfficePasteboardType(NSString *type) {
+    return [@[NSPasteboardTypeString,@"NSStringPboardType",@"public.utf16-external-plain-text",
+              @"public.utf16-plain-text",@"com.apple.traditional-mac-plain-text"] containsObject:type];
+}
+// SPICE sometimes leaves only declared text types on the pasteboard. Require
+// every representation to be empty so a newer Mac file or image still wins.
+static BOOL emptyTextPreview(NSPasteboard *board,NSInteger generation) {
+    NSArray *types=board.types;
+    if (!types.count) return NO;
+    for (NSString *type in types) if (!plainOfficePasteboardType(type)) return NO;
+    for (NSString *type in types) if ([board dataForType:type].length) return NO;
+    return board.changeCount==generation;
+}
 // A SPICE peer may publish just the plain text before the document's rich
 // copy arrives. Keep other Mac copies intact, including items with richer types.
 static NSString *plainClipboardText(NSPasteboard *board, NSInteger generation) {
     NSPasteboardItem *item=board.pasteboardItems.firstObject;
     if (board.pasteboardItems.count!=1 || !item.types.count) return nil;
-    NSArray *plainTypes=@[NSPasteboardTypeString,@"NSStringPboardType",@"public.utf16-external-plain-text",
-                          @"public.utf16-plain-text",@"com.apple.traditional-mac-plain-text"];
-    for (NSString *type in item.types) if (![plainTypes containsObject:type]) return nil;
+    for (NSString *type in item.types) if (!plainOfficePasteboardType(type)) return nil;
     NSString *actual=[board stringForType:NSPasteboardTypeString];
     return board.changeCount==generation && actual.length<=clipLimit ? actual : nil;
 }

@@ -13,6 +13,127 @@ using System.Windows.Forms;
 
 namespace Parallex {
     public static class OfficeClipboardChecks {
+        internal static void PendingPasteFocus() {
+            var copies=new NativeClipboardCopies();
+            string id=Guid.NewGuid().ToString("D");
+            string source=Guid.NewGuid().ToString("D"),dest=Guid.NewGuid().ToString("D"),other=Guid.NewGuid().ToString("D");
+            int timeout;
+            var first=new ViewEvent { type="paste",origin=id };
+            copies.BeginPaste(first,dest,out timeout);
+            if(timeout!=900) throw new Exception("Legacy paste wait changed.");
+            foreach(var input in new[]{new ViewEvent { type="copy",clip=id },
+                new ViewEvent { type="mouse",action="move" },new ViewEvent { type="mouse",action="up" },
+                new ViewEvent { type="key",down=false }}) {
+                copies.FocusInput(input,source);
+                if(copies.WaitingPaste!=first) throw new Exception("Copy completion or a passive event cancelled a waiting paste.");
+            }
+            var newer=new ViewEvent { type="paste",origin=id };
+            copies.BeginPaste(newer,other,out timeout);
+            if(copies.WaitingPaste==first) throw new Exception("An older paste still owns the destination focus.");
+            foreach(var input in new[]{new ViewEvent { type="mouse",action="down" },new ViewEvent { type="key",down=true },
+                new ViewEvent { type="paste",clip="portable" },new ViewEvent { type="copy",clip=Guid.NewGuid().ToString("D") },
+                new ViewEvent { type="mouse",action="move" },null}) {
+                copies.BeginPaste(newer,other,out timeout);
+                copies.FocusInput(input,dest,true);
+                if(copies.WaitingPaste!=null) throw new Exception("A superseded paste can steal focus after newer input.");
+            }
+            first.copySession=source.ToUpperInvariant();
+            if(copies.BeginPaste(first,dest,out timeout)!=first || timeout!=5000)
+                throw new Exception("A cross-viewer copy did not receive the shared-folder time allowance.");
+            var earlierPaste=new ViewEvent { type="paste",origin=Guid.NewGuid().ToString("D") };
+            if(copies.BeginPaste(earlierPaste,source,out timeout)!=first)
+                throw new Exception("An earlier paste in the source queue replaced its destination.");
+            copies.EndPaste(earlierPaste);
+            copies.FocusInput(new ViewEvent { type="key",down=true },source);
+            copies.FocusInput(new ViewEvent { type="mouse",action="down" },source);
+            copies.FocusInput(new ViewEvent { type="copy",clip=Guid.NewGuid().ToString("D") },source);
+            if(copies.WaitingPaste!=first) throw new Exception("Source input queued before Ctrl+C cancelled its later paste.");
+            copies.FocusInput(new ViewEvent { type="copy",clip=id },source);
+            copies.FocusInput(new ViewEvent { type="key",down=true },source);
+            if(copies.WaitingPaste!=null) throw new Exception("Source input after the expected copy did not cancel the older paste.");
+            copies.BeginPaste(first,dest,out timeout);
+            copies.FocusInput(new ViewEvent { type="mouse",action="down" },other);
+            if(copies.WaitingPaste!=null) throw new Exception("An unrelated viewer could not cancel the waiting paste.");
+            copies.BeginPaste(first,dest,out timeout);
+            copies.BeginPaste(newer,other,out timeout); copies.EndPaste(first);
+            if(copies.WaitingPaste!=newer) throw new Exception("The older wait cancelled a different viewer's newer paste.");
+            copies.BeginPaste(first,dest,out timeout); copies.SessionStopped(source);
+            if(copies.WaitingPaste!=null) throw new Exception("A wait outlived its source viewer.");
+            copies.Watch(id,new IntPtr(101),12,50,DateTime.UtcNow.AddSeconds(5),true);
+            copies.BeginPaste(first,dest,out timeout); copies.Cancel(id);
+            if(!copies.Abandoned(id) || copies.WaitingPaste!=null) throw new Exception("An abandoned copy kept its destination waiting.");
+            foreach(string hint in new[]{null,"invalid",dest}) {
+                first.copySession=hint;
+                copies.BeginPaste(first,dest,out timeout);
+                if(timeout!=900) throw new Exception("Invalid or same-session hint extended the legacy wait.");
+                copies.EndPaste(first);
+            }
+        }
+        internal static void DelayedClipboardRendering() {
+            var source=new IntPtr(83); var owner=new IntPtr(112); var now=DateTime.UtcNow;
+            string id=Guid.NewGuid().ToString("D");
+            var first=new ClipboardSample { Sequence=41,Owner=owner,Foreground=source,InputTime=10 };
+            var rendered=first; rendered.Sequence=42;
+            var copies=new NativeClipboardCopies();
+            Action start=delegate {
+                copies.Watch(id,source,17,40,now.AddSeconds(2),true);
+                copies.Observe(source,owner,17,41,now,10);
+            };
+            start();
+            if(!copies.CanRead(id,first) || copies.FinishRead(id,first,rendered,true) ||
+                !copies.CanRead(id,rendered) || copies.Matches(id,42,owner))
+                throw new Exception("A generation change during GetData escaped verification.");
+            if(copies.FinishRead(id,rendered,rendered,false) || copies.Matches(id,42,owner) ||
+                !copies.FinishRead(id,rendered,rendered,true) || !copies.Matches(id,42,owner))
+                throw new Exception("A completed, stable re-read did not authenticate the native generation.");
+            var third=rendered; third.Sequence=43;
+            if(copies.FinishRead(id,rendered,third,true) || copies.CanRead(id,third))
+                throw new Exception("A published receipt adopted later data.");
+            start(); copies.FinishRead(id,first,rendered,true);
+            copies.NewInput();
+            if(copies.CanRead(id,rendered) || copies.FinishRead(id,rendered,rendered,true))
+                throw new Exception("A new gesture in the same document authenticated an older render.");
+            foreach(string change in new[]{"external input","unknown input","foreground","owner"}) {
+                start(); var intervening=rendered;
+                if(change=="external input") intervening.InputTime++;
+                if(change=="unknown input") intervening.InputTime=null;
+                if(change=="foreground") intervening.Foreground=new IntPtr(84);
+                if(change=="owner") intervening.Owner=new IntPtr(113);
+                if(copies.FinishRead(id,first,intervening,true) || copies.CanRead(id,intervening))
+                    throw new Exception("A clipboard generation after "+change+" was mistaken for delayed rendering.");
+            }
+        }
+        internal static void CopyAcrossViewers() {
+            var copies=new NativeClipboardCopies();
+            var source=new IntPtr(100); var destination=new IntPtr(101); var owner=new IntPtr(120);
+            var now=DateTime.UtcNow;
+            string first=Guid.NewGuid().ToString("D"), second=Guid.NewGuid().ToString("D");
+            copies.Watch(first,source,22,10,now.AddSeconds(2),true);
+            copies.Observe(destination,owner,22,11,now);  // Another window of the same Office process.
+            copies.Observe(source,owner,23,11,now);       // A different clipboard owner's process.
+            copies.Observe(source,owner,22,10,now);       // The content from before Ctrl+C.
+            if(copies.Confirmed(first)) throw new Exception("Unrelated clipboard data authenticated a copy.");
+            copies.Observe(source,owner,22,11,now);
+            copies.Watch(second,destination,22,11,now.AddSeconds(2),false); // Click in destination.
+            copies.Observe(destination,owner,22,11,now);
+            if(!copies.Matches(first,11,owner) || copies.Matches(first,12,owner) ||
+                copies.Matches(first,11,destination) || copies.Matches(second,11,owner))
+                throw new Exception("Switching documents lost the native selection or authenticated stale clipboard contents.");
+            copies.Cancel(second);
+            copies.Observe(destination,destination,22,12,now);
+            if(copies.Confirmed(second)) throw new Exception("A cancelled click claimed a clipboard change.");
+            copies.Watch(second,destination,22,11,now.AddSeconds(2),false);
+            copies.Observe(destination,destination,22,12,now.AddSeconds(3));
+            if(copies.Confirmed(second)) throw new Exception("An expired gesture claimed a clipboard change.");
+            copies.Watch(second,destination,22,11,now.AddSeconds(2),false);
+            copies.LeaveForeground(destination);
+            copies.Observe(destination,destination,22,12,now);
+            if(copies.Confirmed(second)) throw new Exception("An unconfirmed gesture survived a foreground switch.");
+            copies.Watch(second,destination,22,11,now.AddSeconds(2),false);
+            copies.Observe(destination,destination,22,12,now);
+            if(!copies.Abandoned(first) || copies.Matches(first,11,owner) || !copies.Matches(second,12,destination))
+                throw new Exception("A newer native selection failed to replace the prior receipt.");
+        }
         static byte[] Packet(byte kind,byte[] text,byte[] native) {
             using(var s=new MemoryStream()) {
                 s.Write(new byte[]{80,88,67,49,kind},0,5);
@@ -142,6 +263,9 @@ namespace Parallex {
                 string input=OfficeClipboard.Location(dir,"in",id), output=OfficeClipboard.Location(dir,"out",id);
                 if(OfficeClipboard.Location(dir,"in",@"..\test")!=null) throw new Exception("Accepted an invalid identifier.");
                 byte[] plain=Encoding.UTF8.GetBytes("한글 문단"), rtf=Encoding.ASCII.GetBytes(@"{\rtf1\ansi\b Test}");
+                CopyAcrossViewers();
+                DelayedClipboardRendering();
+                PendingPasteFocus();
                 PictureSelection(rtf);
                 ExcelCellSelection();
                 StyledExcelSelection();
