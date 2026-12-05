@@ -1771,7 +1771,6 @@ namespace Parallex {
             var meta=new {type="frame",officeClipboard=true,nativeClipboardPaste=true,applied=lastInput,image=image,title=Native.Title(view),width=region.Width,height=region.Height,
                 baseRect=new {x=parent.X-region.X,y=parent.Y-region.Y,width=parent.Width,height=parent.Height},
                 window=next,seq=seq,dialog=view!=main,resizable=canResize,dpi=Native.GetDpiForWindow(view),viewport=appliedViewport,
-                workArea=new {width=appliedWorkArea.Width,height=appliedWorkArea.Height},
                 workingName=workingName,nativeSharedPath=nativeSharedPath,caret=caret,closeRequest=closeRequest,closeState=closeState};
             if(link!=null) link.Write(meta,bytes); else Write("frame.json",meta);
             if(published.Count==0 || published[0].Token!=next) {

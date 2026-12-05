@@ -1,9 +1,10 @@
 {
   "Automatic Windows sign-in": "Windows 自動登入",
   "With automatic sign-in enabled, anyone who starts this VM can use the selected account. Windows lock settings still apply when a paused VM resumes.": "啟用自動登入後，任何啟動這台虛擬機器的人都能使用你選擇的帳戶。繼續執行暫停的虛擬機器時，Windows 鎖定設定仍然有效。",
-  "Sign in to Windows first. In Microsoft Autologon, check the username and domain, enter that account’s password, and choose Enable. To turn it off, open Autologon again and choose Disable.": "請先登入 Windows。在 Microsoft Autologon 中確認使用者名稱和網域，輸入該帳戶的密碼，然後選擇 Enable。若要關閉自動登入，請重新開啟 Autologon 並選擇 Disable。",
+  "Sign in to Windows. In Microsoft Autologon, check the username and domain and enter the account password, even if you normally use a Windows Hello PIN. Choose Enable, save your work, then select Restart in Windows. To turn it off, choose Disable in Autologon.": "登入 Windows 後，在 Microsoft Autologon 中確認使用者名稱和網域。即使平常使用 Windows Hello PIN，這裡也要輸入帳戶密碼。選擇「Enable」，儲存工作後，在 Windows 中選擇「重新啟動」。若要關閉自動登入，請在 Autologon 中選擇「Disable」。",
   "The first download needs internet access in Windows. Setup requires administrator approval. Windows administrators can recover the stored password.": "首次下載需要在 Windows 中連上網際網路。設定時需要系統管理員核准。Windows 系統管理員可以讀取已儲存的密碼。",
   "Open Autologon in Windows": "在 Windows 中開啟 Autologon",
+  "Check automatic sign-in status": "查看自動登入設定狀態",
   "Parallex Home": "Parallex 首頁",
   "App menu": "App 選單",
   "Documents": "文件",

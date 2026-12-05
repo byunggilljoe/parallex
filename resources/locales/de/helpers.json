@@ -1,4 +1,9 @@
 {
+  "Start or resume Windows to check its automatic sign-in setting.": "Starte Windows oder setze die VM fort, um die Einstellung für die automatische Anmeldung zu prüfen.",
+  "Automatic sign-in is enabled in Windows. At the next startup, Windows will try the configured account. Resuming a paused VM restores its previous lock state.": "Die automatische Anmeldung ist in Windows aktiviert. Beim nächsten Start versucht Windows, das konfigurierte Konto anzumelden. Beim Fortsetzen einer pausierten VM bleibt der vorherige Sperrzustand erhalten.",
+  "Automatic sign-in is off in Windows. Open Autologon in Windows, enter the account password and choose Enable.": "Die automatische Anmeldung ist in Windows ausgeschaltet. Öffne Autologon in Windows, gib das Kennwort des Kontos ein und wähle „Enable“.",
+  "Could not read the Windows automatic sign-in setting.": "Die Einstellung für die automatische Windows-Anmeldung konnte nicht gelesen werden.",
+  "The Windows guest agent did not respond. Wait for Windows to finish starting in UTM, check that Windows Guest Tools are installed, then try again.": "Der Windows-Gastagent antwortet nicht. Warte, bis Windows in UTM vollständig gestartet ist. Prüfe, ob die Windows-Gastwerkzeuge installiert sind, und versuche es erneut.",
   "Sign in to Windows in UTM, then open Automatic sign-in again.": "Melde dich in UTM bei Windows an und öffne dann „Automatische Windows-Anmeldung“ erneut.",
   "Windows could not download Microsoft Autologon. Check the VM’s internet connection and try again.": "Windows konnte Microsoft Autologon nicht herunterladen. Prüfe die Internetverbindung der VM und versuche es erneut.",
   "Windows could not verify the Microsoft Autologon download. Check the VM’s date, trusted certificates, and internet connection.": "Windows konnte den Download von Microsoft Autologon nicht überprüfen. Prüfe das Datum, die vertrauenswürdigen Zertifikate und die Internetverbindung der VM.",

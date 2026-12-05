@@ -6,6 +6,8 @@ $entry = Join-Path (Split-Path $PSScriptRoot) 'windows/OpenAutologon.ps1'
 $temp = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
 $savedPrograms = $env:ProgramW6432
 $savedArch = $env:PROCESSOR_ARCHITEW6432
+$savedProcessArch = $env:PROCESSOR_ARCHITECTURE
+$nativeArch = 12
 $user = 'Demo'
 $online = $true
 $cancel = $false
@@ -13,7 +15,13 @@ $signedBy = 'Microsoft Corporation'
 $product = 'Sysinternals Autologon'
 $counts = @{ Downloads=0; Launches=0 }
 
-function Get-CimInstance($ClassName) { @{UserName=$user} }
+function Get-CimInstance($ClassName, $Property) {
+    switch ($ClassName) {
+        'Win32_ComputerSystem' { @{UserName=$user} }
+        'Win32_Processor' { @{Architecture=$nativeArch} }
+        default { throw "Unexpected CIM class $ClassName" }
+    }
+}
 function Get-Item($LiteralPath) { @{VersionInfo=@{ProductName=$product}} }
 function Get-AuthenticodeSignature($LiteralPath) {
     $signer = [pscustomobject]@{Name=$signedBy}
@@ -41,11 +49,15 @@ function Expect($status) {
 }
 try {
     $env:ProgramW6432 = $temp
-    $env:PROCESSOR_ARCHITEW6432 = 'ARM64'
+    # The x64 QEMU guest agent on Windows 11 ARM has this environment.
+    $env:PROCESSOR_ARCHITEW6432 = $null
+    $env:PROCESSOR_ARCHITECTURE = 'AMD64'
     $expected = [IO.Path]::GetFullPath((Join-Path $temp 'Parallex/Sysinternals/Autologon64a.exe'))
     $files = Join-Path $temp 'zip-entries'
     [IO.Directory]::CreateDirectory($files) | Out-Null
-    [IO.File]::WriteAllText((Join-Path $files 'Autologon64a.exe'), 'test-signed-file')
+    foreach ($file in 'Autologon64a.exe', 'Autologon64.exe', 'Autologon.exe') {
+        [IO.File]::WriteAllText((Join-Path $files $file), 'test-signed-file')
+    }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::CreateFromDirectory($files, (Join-Path $temp 'official.zip'))
     $user = $null; Expect 'sign-in-required'
@@ -61,9 +73,20 @@ try {
     [IO.File]::WriteAllText($expected, 'damaged'); Expect 'download-unavailable'
     $online = $true; Expect 'opened'
     if ($counts.Launches -ne 3) { throw "Unexpected launch count $($counts.Launches)." }
-    'Verified guest sign-in, official download, signature and product checks, offline cache, cache repair and UAC cancellation.'
+    $nativeArch = 9
+    $expected = Join-Path ([IO.Path]::GetDirectoryName($expected)) 'Autologon64.exe'
+    Expect 'opened'
+    $nativeArch = 0
+    $expected = Join-Path ([IO.Path]::GetDirectoryName($expected)) 'Autologon.exe'
+    Expect 'opened'
+    $before = $counts.Downloads
+    $nativeArch = 5; Expect 'unsupported-architecture'
+    $nativeArch = $null; Expect 'unsupported-architecture'
+    if ($counts.Downloads -ne $before -or $counts.Launches -ne 5) { throw 'Unsupported CPU triggered an install or launch.' }
+    'Verified native ARM64, x64 and x86 tool selection, sign-in, signed downloads, offline cache, cache repair and UAC cancellation.'
 } finally {
     $env:ProgramW6432 = $savedPrograms
     $env:PROCESSOR_ARCHITEW6432 = $savedArch
+    $env:PROCESSOR_ARCHITECTURE = $savedProcessArch
     if ([IO.Directory]::Exists($temp)) { [IO.Directory]::Delete($temp, $true) }
 }

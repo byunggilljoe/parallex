@@ -168,7 +168,35 @@ class Management < Bridge
     end
   end
 
+  private def wait_for_autologon_guest(vm, timeout: 45, retry_delay: 1)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+    loop do
+      remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      break if remaining <= 0
+      # UTM can report a running VM before its Windows guest agent accepts exec.
+      # Probe with a disposable command so retries cannot open another UAC prompt.
+      pid = Process.spawn(@ctl, 'exec', vm, '--cmd', 'cmd.exe', '/d', '/c', 'exit', '0',
+                          in: File::NULL, out: File::NULL, err: File::NULL)
+      probe = Process.detach(pid)
+      if probe.join([remaining, 6].min)
+        return if probe.value.success?
+      else
+        begin
+          Process.kill('KILL', pid)
+        rescue Errno::ESRCH
+          # The local utmctl probe exited as its deadline expired.
+        end
+        probe.join
+      end
+      remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      break if remaining <= 0
+      sleep([remaining, retry_delay].min)
+    end
+    raise ParallexLanguage.t('Windows 게스트 에이전트가 응답하지 않아요. UTM에서 Windows가 부팅될 때까지 기다리고 Windows 게스트 도구가 설치되어 있는지 확인한 뒤 다시 시도하세요.', 'The Windows guest agent did not respond. Wait for Windows to finish starting in UTM, check that Windows Guest Tools are installed, then try again.')
+  end
+
   def open_autologon
+    wait_for_autologon_guest(config.fetch('vm'))
     script = %w[UserTask.ps1 OpenAutologon.ps1].map { |name| File.read(File.join(windows_resources, name)) }.join("\n")
     case guest(script)
     when 'opened' then 'opened'
@@ -182,6 +210,24 @@ class Management < Bridge
       raise ParallexLanguage.t('Windows에서 관리자 승인이 취소됐어요. 계속하려면 자동 로그인 설정을 다시 여세요.', 'Administrator approval was cancelled in Windows. Open Automatic sign-in again to continue.')
     else
       raise ParallexLanguage.t('Windows에서 Autologon을 열 수 없어요. UTM 창을 확인하고, 승인이 필요하면 Windows 관리자에게 문의하세요.', 'Windows could not open Autologon. Check the UTM window and ask your Windows administrator if approval is required.')
+    end
+  end
+
+  def autologon_status
+    unless utm('status', config.fetch('vm')) == 'started'
+      return ParallexLanguage.t('Windows가 실행 중일 때 자동 로그인 설정을 확인할 수 있어요.', 'Start or resume Windows to check its automatic sign-in setting.')
+    end
+    value = guest(<<~'PS')
+      $key=Get-Item -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+      if ([string]$key.GetValue('AutoAdminLogon', '0') -eq '1') { 'on' } else { 'off' }
+    PS
+    case value
+    when 'on'
+      ParallexLanguage.t('Windows에서 자동 로그인이 켜져 있어요. 다음 부팅 때 설정한 계정으로 로그인을 시도해요. 일시 정지를 재개하면 기존 잠금 상태가 유지돼요.', 'Automatic sign-in is enabled in Windows. At the next startup, Windows will try the configured account. Resuming a paused VM restores its previous lock state.')
+    when 'off'
+      ParallexLanguage.t('Windows에서 자동 로그인이 꺼져 있어요. Windows에서 Autologon을 열고 계정 암호를 입력한 뒤 Enable을 누르세요.', 'Automatic sign-in is off in Windows. Open Autologon in Windows, enter the account password and choose Enable.')
+    else
+      raise ParallexLanguage.t('Windows 자동 로그인 설정을 읽을 수 없어요.', 'Could not read the Windows automatic sign-in setting.')
     end
   end
 
@@ -306,6 +352,7 @@ if $PROGRAM_NAME == __FILE__
     when 'diagnostics' then puts manager.diagnostics
     when 'setup' then puts manager.install_helpers
     when 'autologon' then puts manager.open_autologon
+    when 'autologon-status' then puts manager.autologon_status
     when 'blank' then manager.blank
     when 'office-draft' then manager.office_draft(ARGV.fetch(0))
     when 'install-launchers' then puts manager.install_launchers

@@ -77,9 +77,12 @@ on performHomeAction(action)
 				my showWindowsWindow(false)
 			else if action is "auto-logon" then
 				my showWindowsWindow(true)
-				with timeout of 180 seconds
+				with timeout of 240 seconds
 					my manage({"autologon"})
 				end timeout
+			else if action is "auto-logon-status" then
+				set stateMessage to my manage({"autologon-status"})
+				display dialog stateMessage with title (my ui("Windows 상태", "Windows status")) buttons {(my ui("확인", "OK"))} default button 1
 			else if action is "vm-status" then
 				set stateMessage to my windowsStatusMessage(my bridge({"status"}))
 				set powerMessage to my resourceCommand("power.rb", {"status"})
@@ -184,8 +187,8 @@ on showWindowsWindow(startIfNeeded)
 end showWindowsWindow
 
 on performUTMAction(actionName, vmID)
-	set utmSource to read (POSIX file (my resourcePath("utm-action.applescript"))) as «class utf8»
-	return run script utmSource with parameters {actionName, vmID}
+	set actionScript to my resourcePath("utm-action.applescript")
+	return do shell script "/usr/bin/osascript " & quoted form of actionScript & " " & quoted form of actionName & " " & quoted form of vmID
 end performUTMAction
 
 on chooseOfficeDocuments()

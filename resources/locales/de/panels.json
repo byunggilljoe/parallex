@@ -1,9 +1,10 @@
 {
   "Automatic Windows sign-in": "Automatische Windows-Anmeldung",
   "With automatic sign-in enabled, anyone who starts this VM can use the selected account. Windows lock settings still apply when a paused VM resumes.": "Bei aktivierter automatischer Anmeldung kann jede Person, die diese VM startet, das ausgewählte Konto verwenden. Beim Fortsetzen einer pausierten VM gelten weiterhin die Windows-Sperreinstellungen.",
-  "Sign in to Windows first. In Microsoft Autologon, check the username and domain, enter that account’s password, and choose Enable. To turn it off, open Autologon again and choose Disable.": "Melde dich zuerst in Windows an. Prüfe in Microsoft Autologon Benutzername und Domäne, gib das Kennwort für dieses Konto ein und wähle „Enable“. Zum Ausschalten öffne Autologon erneut und wähle „Disable“.",
+  "Sign in to Windows. In Microsoft Autologon, check the username and domain and enter the account password, even if you normally use a Windows Hello PIN. Choose Enable, save your work, then select Restart in Windows. To turn it off, choose Disable in Autologon.": "Melde dich in Windows an. Prüfe in Microsoft Autologon Benutzername und Domäne und gib dein Kontokennwort ein, auch wenn du sonst eine Windows Hello-PIN verwendest. Wähle „Enable“, speichere deine Arbeit und wähle in Windows „Neu starten“. Zum Ausschalten wählst du in Autologon „Disable“.",
   "The first download needs internet access in Windows. Setup requires administrator approval. Windows administrators can recover the stored password.": "Für den ersten Download braucht Windows eine Internetverbindung. Die Einrichtung erfordert Administratorrechte. Windows-Administratoren können das gespeicherte Kennwort auslesen.",
   "Open Autologon in Windows": "Autologon in Windows öffnen",
+  "Check automatic sign-in status": "Status der automatischen Anmeldung prüfen",
   "Parallex Home": "Parallex-Startseite",
   "App menu": "App-Menü",
   "Documents": "Dokumente",

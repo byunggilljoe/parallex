@@ -1,9 +1,10 @@
 {
   "Automatic Windows sign-in": "Inicio de sesión automático en Windows",
   "With automatic sign-in enabled, anyone who starts this VM can use the selected account. Windows lock settings still apply when a paused VM resumes.": "Si activas el inicio de sesión automático, cualquier persona que inicie esta máquina virtual podrá usar la cuenta elegida. Al reanudar una máquina en pausa, siguen vigentes los ajustes de bloqueo de Windows.",
-  "Sign in to Windows first. In Microsoft Autologon, check the username and domain, enter that account’s password, and choose Enable. To turn it off, open Autologon again and choose Disable.": "Primero inicia sesión en Windows. En Microsoft Autologon, comprueba el nombre de usuario y el dominio, introduce la contraseña de esa cuenta y selecciona «Enable». Para desactivarlo, vuelve a abrir Autologon y selecciona «Disable».",
+  "Sign in to Windows. In Microsoft Autologon, check the username and domain and enter the account password, even if you normally use a Windows Hello PIN. Choose Enable, save your work, then select Restart in Windows. To turn it off, choose Disable in Autologon.": "Inicia sesión en Windows. En Microsoft Autologon, comprueba el nombre de usuario y el dominio e introduce la contraseña de la cuenta, aunque suelas usar un PIN de Windows Hello. Pulsa «Enable», guarda tu trabajo y elige «Reiniciar» en Windows. Para desactivarlo, pulsa «Disable» en Autologon.",
   "The first download needs internet access in Windows. Setup requires administrator approval. Windows administrators can recover the stored password.": "Windows necesita conexión a Internet para la primera descarga. La configuración requiere permisos de administrador. Los administradores de Windows pueden recuperar la contraseña guardada.",
   "Open Autologon in Windows": "Abrir Autologon en Windows",
+  "Check automatic sign-in status": "Consultar el estado del inicio de sesión automático",
   "Parallex Home": "Inicio de Parallex",
   "App menu": "Menú de la aplicación",
   "Documents": "Documentos",

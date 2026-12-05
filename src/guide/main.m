@@ -306,7 +306,7 @@ static void runHomeTool(NSURL *executable, NSArray *arguments, void (^completion
     NSArray *allowedActions = self.isHome ?
         @[@"open-document", @"new-hwp", @"new-word", @"new-excel", @"new-powerpoint", @"guide",
           @"install-helpers", @"start-windows", @"printer", @"default-printer", @"snapshots", @"setup",
-          @"shutdown-windows", @"vm-status", @"auto-logon", @"connect-vm", @"large-files", @"show-windows", @"helper-files", @"install-guide"] :
+          @"shutdown-windows", @"vm-status", @"auto-logon", @"auto-logon-status", @"connect-vm", @"large-files", @"show-windows", @"helper-files", @"install-guide"] :
         @[@"create-vm", @"connect-vm", @"show-windows", @"guest-tools", @"install-helpers", @"open-document", @"menu"];
     BOOL focus = self.isHome && [action hasPrefix:@"focus-window:"];
     BOOL power = self.isHome && ( [action isEqual:@"auto-pause-on"] || [action isEqual:@"auto-pause-off"] );

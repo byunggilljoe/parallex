@@ -1,4 +1,9 @@
 {
+  "Start or resume Windows to check its automatic sign-in setting.": "請啟動或繼續執行 Windows，再查看自動登入設定。",
+  "Automatic sign-in is enabled in Windows. At the next startup, Windows will try the configured account. Resuming a paused VM restores its previous lock state.": "Windows 已啟用自動登入。下次啟動時，Windows 會嘗試使用設定的帳戶登入。繼續執行已暫停的虛擬機器時，會保留先前的鎖定狀態。",
+  "Automatic sign-in is off in Windows. Open Autologon in Windows, enter the account password and choose Enable.": "Windows 已關閉自動登入。請在 Windows 中開啟 Autologon，輸入帳戶密碼，然後選取 Enable。",
+  "Could not read the Windows automatic sign-in setting.": "無法讀取 Windows 自動登入設定。",
+  "The Windows guest agent did not respond. Wait for Windows to finish starting in UTM, check that Windows Guest Tools are installed, then try again.": "Windows 客體代理程式沒有回應。請等待 Windows 在 UTM 中完成啟動，確認已安裝 Windows 客體工具後再試一次。",
   "Sign in to Windows in UTM, then open Automatic sign-in again.": "請先在 UTM 中登入 Windows，然後重新開啟「Windows 自動登入」。",
   "Windows could not download Microsoft Autologon. Check the VM’s internet connection and try again.": "Windows 無法下載 Microsoft Autologon。請檢查虛擬機器的網際網路連線後再試一次。",
   "Windows could not verify the Microsoft Autologon download. Check the VM’s date, trusted certificates, and internet connection.": "Windows 無法驗證下載的 Microsoft Autologon。請檢查虛擬機器的日期、受信任的憑證和網際網路連線。",

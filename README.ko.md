@@ -37,7 +37,7 @@ Finder에서 HWPX 파일의 **다음으로 열기 → Parallex**를 선택하면
 
 ## 맥에 설치하기
 
-1. [GitHub 릴리스](https://github.com/byunggilljoe/parallex/releases)에서 `Parallex-…-arm64.dmg`를 다운로드합니다. **0.4.0 설치 파일은 Apple Silicon과 macOS 27.2 이상**이 필요합니다.
+1. [GitHub 릴리스](https://github.com/byunggilljoe/parallex/releases)에서 `Parallex-…-arm64.dmg`를 다운로드합니다. **0.4.1 설치 파일은 Apple Silicon과 macOS 27.2 이상**이 필요합니다.
 2. DMG를 열고 **Parallex**를 옆에 있는 **Applications(응용 프로그램)** 폴더로 드래그합니다. 복사가 끝나면 디스크 이미지를 추출합니다.
 3. **응용 프로그램 → Parallex**를 엽니다. 처음 사용자 안내에서 기존 Windows VM을 연결하거나 새 VM을 만들고, Windows에서 사용할 한글 또는 Microsoft Office를 설치합니다.
 
@@ -64,6 +64,8 @@ Finder에서 HWPX 파일의 **다음으로 열기 → Parallex**를 선택하면
 같은 Windows VM에 연결된 문서 창 사이에서는 **⌘C → 다른 창에서 ⌘V**로 Excel 수식, 서식 있는 텍스트, 그림을 옮길 수 있습니다. 기존 버전에서 업데이트했다면 **설정 및 도구 → Windows 설치 도우미 → 문서 도우미 설치 및 갱신**을 한 번 실행한 뒤 문서 창을 다시 여세요.
 
 Windows 시작 시 자동으로 로그인하려면 Windows에 한 번 로그인한 뒤 **홈 → Windows → Windows 자동 로그인 → Windows에서 Autologon 열기**를 선택하세요. VM 안의 Microsoft Autologon에 Windows 계정 암호를 입력하고 **Enable**을 누릅니다. 해제할 때는 같은 화면에서 **Disable**을 누르세요. 자동 로그인을 켜면 이 VM을 시작할 수 있는 사람이 해당 계정을 사용할 수 있습니다. [Microsoft Autologon 안내](https://learn.microsoft.com/ko-kr/sysinternals/downloads/autologon)
+
+**자동 로그인 설정 상태 확인**을 누르면 Windows에 설정이 반영됐는지 볼 수 있습니다. 문서를 저장하고 Windows에서 **다시 시작**을 선택하면 다음 부팅의 로그인을 확인할 수 있습니다.
 
 **Windows → 배터리 → Windows 자동 일시 정지**는 기본으로 켜져 있습니다. 마지막 문서 창을 닫고 1분이 지나면 저장·전송 완료를 확인한 뒤 연결된 Windows VM을 메모리에 일시 정지합니다. 홈을 닫아도 동작하며, 다음 문서를 열면 Windows가 자동으로 재개됩니다. Windows를 계속 사용하려면 이 스위치를 끄세요. **Windows → VM 상태 확인**에서 현재 상태를 볼 수 있습니다. 이전 버전에서 업데이트한 경우 **설정 및 도구 → Windows 설치 도우미 → 문서 도우미 설치 및 갱신**을 실행하면 저장 완료 확인이 활성화됩니다.
 
@@ -126,7 +128,7 @@ Windows의 공유 드라이브(WebDAV)를 통해 큰 문서를 전송하려면 �
 - **새 문서** — 열린 문서 창에서 ⌘N을 누르면 같은 앱의 새 문서가 별도 맥 창에 열립니다. Word·Excel·PowerPoint의 맥 단축키와 **파일 → 새 문서**는 맥의 `문서/Parallex`에 빈 파일을 만들고 연결합니다. ⌘S로 그 파일에 저장합니다. Windows 리본에서 만든 문서와 한글의 빈 문서는 해당 앱의 저장 대화상자에서 처음 저장할 위치를 선택합니다. 이 VM의 Word는 공유 드라이브에 직접 저장할 때 업로드 오류를 표시할 수 있습니다. 맥에 저장할 새 Word 문서는 맥 창의 ⌘N으로 만들면 됩니다.
 - **원본 이동과 저장 결과** — 같은 맥 볼륨 안에서 Finder로 원본을 이동하거나 이름을 바꾸면 새 위치를 추적합니다. 제목 막대의 저장 상태를 눌러 반영한 파일이나 충돌 사본을 Finder에서 확인합니다.
 - **트랙패드와 입력** — 트랙패드에서 두 손가락으로 가로 스크롤하고, 손가락을 벌리거나 오므려 문서 배율을 조절합니다. 한글을 조합할 때 Windows 앱이 커서 위치를 제공하면 그 위치에 조합 중인 글자를 표시합니다. 문서 창의 앱별 단축키 설정에서 맥 단축키와 Windows 키 조합을 지정합니다.
-- **화면 선명도.** Retina 디스플레이에서 호환되는 Windows 도우미에 직접 연결하면 뷰어가 고해상도 화면을 자동으로 요청합니다. **화면** 메뉴에서 이전에 고른 설정이 있으면 그 선택을 따릅니다. **화면 → 화면 및 입력 지연 정보**에서 요청한 크기와 실제 받은 픽셀을 확인하세요. Windows 작업 영역이 더 작다면 **Windows 설정 → 시스템 → 디스플레이 → 디스플레이 해상도**를 높이세요. UTM의 **Auto resolution**과 Windows 게스트 도구를 사용하면 UTM 창을 크게 할 때 Windows 해상도도 따라갑니다. [UTM 화면 설정 안내](https://docs.getutm.app/guest-support/dynamic-resolution/)
+- **표시** — 맥 창의 **화면** 메뉴에서 현재 모니터에 사용할 기본 배율 또는 선명하게를 고릅니다. 선명하게는 맥 디스플레이의 배율과 Windows 작업 영역에 맞춰 캡처하고 PNG로 전달합니다. 전송 한도를 넘는 프레임은 JPEG를 사용합니다. **화면 및 입력 지연 정보**에서 실제 픽셀 크기, 전송 경로, 최근 직접 연결 입력의 중앙값과 95백분위를 볼 수 있습니다.
 
 ## Dock과 Spotlight
 

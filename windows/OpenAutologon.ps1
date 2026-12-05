@@ -10,9 +10,14 @@ function Test-ParallexAutologon([string]$Path) {
 
 if (!(Get-CimInstance Win32_ComputerSystem).UserName) { 'sign-in-required'; return }
 
-# On an emulated PowerShell, PROCESSOR_ARCHITEW6432 identifies the native OS.
-$arch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
-$name = switch ($arch) { 'ARM64' { 'Autologon64a.exe' } 'AMD64' { 'Autologon64.exe' } default { 'Autologon.exe' } }
+# An emulated x64 guest agent can report AMD64 on ARM64 Windows.
+$cpu = Get-CimInstance Win32_Processor -Property Architecture | Select-Object -First 1
+$name = switch ($cpu.Architecture) {
+    12 { 'Autologon64a.exe' }
+    9  { 'Autologon64.exe' }
+    0  { 'Autologon.exe' }
+}
+if (!$name) { 'unsupported-architecture'; return }
 $programs = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }
 $dir = Join-Path $programs 'Parallex\Sysinternals'
 $exe = Join-Path $dir $name

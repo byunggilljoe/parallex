@@ -17,46 +17,6 @@
 - (void)openOfficeDraft { [self.recorded addObject:self.documentFamily]; }
 @end
 
-@interface RetinaTestWindow : NSWindow
-@end
-@implementation RetinaTestWindow
-- (CGFloat)backingScaleFactor { return 2; }
-@end
-
-@interface ViewportProbe : InputProbe
-@end
-@implementation ViewportProbe
-- (BOOL)sendPacket:(NSDictionary *)packet { [self.recorded addObject:packet[@"viewport"]]; return YES; }
-@end
-
-static BOOL checkDisplayQuality(void) {
-    if (preferSharpCapture(nil,1,YES,YES) || preferSharpCapture(nil,2,NO,YES) ||
-        preferSharpCapture(nil,2,YES,NO) || preferSharpCapture(@NO,2,YES,YES) ||
-        !preferSharpCapture(@YES,1,NO,NO)) return NO;
-    [NSApplication sharedApplication];
-    NSRect bounds=NSMakeRect(0,0,640,400);
-    NSWindow *window=[[RetinaTestWindow alloc] initWithContentRect:bounds styleMask:NSWindowStyleMaskBorderless
-                                                           backing:NSBackingStoreBuffered defer:NO];
-    ViewportProbe *view=[[ViewportProbe alloc] initWithFrame:bounds];
-    window.contentView=view;
-    view.session=[NSURL fileURLWithPath:@"/test/dpi-session"];
-    view.recorded=[NSMutableArray array];
-    view.resizableFrame=YES; view.token=@"frame"; view.direct=YES;
-    NSDictionary *old=@{@"width":@640,@"height":@400,@"scale100":@0,@"lossless":@NO};
-    [view showFrame:@{@"viewport":old,@"workArea":@{@"width":@1024,@"height":@700}} image:nil stale:NO];
-    [view publishViewport];
-    NSDictionary *sharp=@{@"session":@"dpi-session",@"width":@640,@"height":@400,@"scale100":@200,@"lossless":@YES};
-    if (![view.recorded isEqual:@[sharp]] || !NSEqualSizes(view.guestWorkArea,NSMakeSize(1024,700))) return NO;
-    // Acknowledging only the previous mode at the same size must not suppress retries.
-    view.nextViewportWrite=0; view.viewportRetry=0; [view publishViewport];
-    if (view.recorded.count!=2) return NO;
-    [view showFrame:@{@"viewport":sharp} image:nil stale:NO];
-    view.nextViewportWrite=0; view.viewportRetry=0; [view publishViewport];
-    if (view.recorded.count!=2) return NO;
-    view.direct=NO; [view publishViewport];
-    return [view.recorded.lastObject[@"scale100"] isEqual:@0] && [view.recorded.lastObject[@"lossless"] isEqual:@NO];
-}
-
 @interface InputGesture : NSObject
 @property(assign) CGFloat increment;
 @property(assign) NSEventPhase stage;
@@ -734,7 +694,6 @@ static BOOL checkViewerLocale(void) {
 int main(void) {
     @autoreleasepool {
         if (!checkViewerLocale()) { NSLog(@"Viewer menu or status localization failed"); return 1; }
-        if (!checkDisplayQuality()) { NSLog(@"Display scaling, transport default or viewport acknowledgement failed"); return 1; }
         if (!checkDocumentIcons()) { NSLog(@"Document family or titlebar icon test failed"); return 1; }
         if (!checkDocumentClose()) { NSLog(@"Document close acknowledgement test failed"); return 1; }
         if (!checkHangulInput()) { NSLog(@"Hangul gesture, caret and shortcut test failed"); return 1; }

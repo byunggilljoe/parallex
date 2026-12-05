@@ -76,9 +76,7 @@ static NSDictionary *keyEvent(NSInteger vk, BOOL down) {
 @property(assign) BOOL resizableFrame;
 @property(assign) CGFloat guestDpi;
 @property(assign) NSSize publishedViewport;
-@property(copy) NSDictionary *acknowledgedViewport;
-@property(assign) NSSize guestWorkArea;
-@property(assign) BOOL guestSupportsScale;
+@property(assign) NSSize acknowledgedViewport;
 @property(assign) NSTimeInterval nextViewportWrite;
 @property(assign) NSTimeInterval viewportRetry;
 @property(copy) NSString *marked;
@@ -106,7 +104,7 @@ static NSDictionary *keyEvent(NSInteger vk, BOOL down) {
 @property(assign) double lastFrameLatencyMS;
 @property(strong) NSMutableArray<NSNumber *> *latencySamples;
 @property(assign) NSInteger requestedDisplayScale;
-@property(copy) NSNumber *displayPreference;
+@property(assign) BOOL sharpDisplay;
 @property(copy) NSString *workStem;
 @property(copy) NSString *initialWorkName;
 @property(copy) NSString *workingName;
@@ -728,10 +726,7 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
         if (self.hasMarkedText) self.needsDisplay=YES;
     }
     NSDictionary *ack = [f[@"viewport"] isKindOfClass:NSDictionary.class] ? f[@"viewport"] : nil;
-    self.acknowledgedViewport=ack;
-    NSDictionary *area=[f[@"workArea"] isKindOfClass:NSDictionary.class] ? f[@"workArea"] : nil;
-    self.guestWorkArea=NSMakeSize([area[@"width"] integerValue],[area[@"height"] integerValue]);
-    self.guestSupportsScale=area!=nil || (ack[@"scale100"]!=nil && ack[@"lossless"]!=nil);
+    self.acknowledgedViewport = NSMakeSize([ack[@"width"] integerValue], [ack[@"height"] integerValue]);
     if (stale || [f[@"inactive"] boolValue]) {
         if (self.frameImage) self.waitingSince = now;
         self.frameImage = nil;
@@ -785,7 +780,7 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
     if (size.width < 1 || size.height < 1 || now < self.nextViewportWrite) return;
     NSInteger scale = self.sharpDisplay ? (NSInteger)lround(MAX(1,self.window.backingScaleFactor)*100) : 0;
     if (scale==self.requestedDisplayScale && NSEqualSizes(size, self.publishedViewport) &&
-        (viewportMatches(self.acknowledgedViewport,size,scale,self.sharpDisplay) || now < self.viewportRetry)) return;
+        (NSEqualSizes(size, self.acknowledgedViewport) || now < self.viewportRetry)) return;
     // AppKit points stay stable when moving between Retina and non-Retina displays.
     // The guest converts them to pixels at the document window's own Windows DPI.
     NSDictionary *viewport = @{@"session": self.session.lastPathComponent,
@@ -798,12 +793,9 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
         self.nextViewportWrite = now + 1;
     }
 }
-- (BOOL)sharpDisplay {
-    return preferSharpCapture(self.displayPreference,self.window.backingScaleFactor,self.direct,self.guestSupportsScale);
-}
 - (void)loadDisplayPreference {
     NSString *key=displayPreferenceKey(self.window.screen);
-    self.displayPreference=key ? [NSUserDefaults.standardUserDefaults objectForKey:key] : nil;
+    self.sharpDisplay=key && [NSUserDefaults.standardUserDefaults boolForKey:key];
     self.publishedViewport=NSZeroSize;
     [self publishViewport];
 }
@@ -820,21 +812,9 @@ static NSInteger observeEarlyClear(NSPasteboard *board,NSInteger base,NSInteger 
     NSString *timing=sorted.count ? [NSString stringWithFormat:PXL(@"최근 %lu회 입력 후 변경 화면 수신까지 중앙값 %lu ms · 95백분위 %lu ms", @"Input to updated frame, last %lu events: median %lu ms · 95th percentile %lu ms"),
         (unsigned long)sorted.count,(unsigned long)latencyPercentile(sorted,.5),(unsigned long)latencyPercentile(sorted,.95)] : PXL(@"키보드나 마우스로 편집하면 직접 연결 지연을 측정합니다.", @"Type or click in the document to measure direct connection latency.");
     NSAlert *alert=[NSAlert new]; alert.messageText=PXL(@"문서 화면 정보", @"Document Display Information");
-    NSMutableArray<NSString *> *details=[NSMutableArray array];
-    if (self.resizableFrame && self.publishedViewport.width>0 && self.guestDpi>0) {
-        CGFloat scale=self.requestedDisplayScale>0 ? self.requestedDisplayScale/100.0 : self.guestDpi/96.0;
-        NSSize target=NSMakeSize(round(self.publishedViewport.width*scale),round(self.publishedViewport.height*scale));
-        [details addObject:[NSString stringWithFormat:PXL(@"요청한 문서 창 %.0f × %.0f px", @"Requested document window %.0f × %.0f px"),target.width,target.height]];
-        if (self.guestWorkArea.width>0 && self.guestWorkArea.height>0) {
-            [details addObject:[NSString stringWithFormat:PXL(@"Windows 작업 영역 %.0f × %.0f px", @"Windows work area %.0f × %.0f px"),self.guestWorkArea.width,self.guestWorkArea.height]];
-            if (target.width>self.guestWorkArea.width || target.height>self.guestWorkArea.height)
-                [details addObject:PXL(@"Windows 설정 → 시스템 → 디스플레이에서 디스플레이 해상도를 높이세요. UTM에서 자동 해상도를 사용한다면 UTM의 Windows 화면 창을 더 크게 열어 보세요.", @"Increase the display resolution in Windows Settings → System → Display. If UTM uses Auto Resolution, enlarge the UTM window showing Windows.")];
-        }
-    }
-    [details addObject:timing];
     alert.informativeText=[NSString stringWithFormat:PXL(@"%@ · 맥 %.1f× · Windows 화면 %.0f × %.0f px\n%@ · %@\n%@", @"%@ · Mac %.1f× · Windows %.0f × %.0f px\n%@ · %@\n%@"),
         self.window.screen.localizedName ?: PXL(@"디스플레이", @"Display"),self.window.backingScaleFactor,self.pixels.width,self.pixels.height,
-        self.direct ? PXL(@"VM 직접 연결", @"Direct VM connection") : PXL(@"공유 폴더 연결", @"Shared folder connection"),self.sharpDisplay ? PXL(@"선명하게", @"Sharper") : PXL(@"기본 배율", @"Default scaling"),[details componentsJoinedByString:@"\n"]];
+        self.direct ? PXL(@"VM 직접 연결", @"Direct VM connection") : PXL(@"공유 폴더 연결", @"Shared folder connection"),self.sharpDisplay ? PXL(@"선명하게", @"Sharper") : PXL(@"기본 배율", @"Default scaling"),timing];
     [alert addButtonWithTitle:PXL(@"확인", @"OK")];
     [alert beginSheetModalForWindow:self.window completionHandler:nil];
 }
